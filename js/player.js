@@ -1,0 +1,402 @@
+/* Drum Lab: the playable step grid.
+ *
+ *   const player = new DL.Player(patternDef, options);
+ *   container.append(player.el);
+ */
+(function () {
+  'use strict';
+  const DL = window.DL;
+  const h = DL.h;
+  const M = DL.model;
+
+  // How each step of a beat is counted out loud ('#' becomes the beat number).
+  const COUNTS = {
+    2: ['#', '&'],
+    3: ['#', 'trip', 'let'],
+    4: ['#', 'e', '&', 'a'],
+    6: ['#', '', 'trip', '', 'let', ''],
+    8: ['#', '', 'e', '', '&', '', 'a', ''],
+  };
+  const POSITION_NAMES = { 4: ['', ' e', ' and', ' a'] };
+
+  const PAINTS = [
+    { lv: 2, name: 'Normal' },
+    { lv: 3, name: 'Accent' },
+    { lv: 1, name: 'Ghost' },
+  ];
+  const LEVEL_NAMES = ['off', 'ghost', 'on', 'accent'];
+
+  const ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.2v13.6L19.5 12z"/>' +
+    '<rect class="i-stop" x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>';
+
+  function Player(def, opts) {
+    this.opts = Object.assign(
+      {
+        editable: true,
+        kitSelect: false,
+        allTracks: false,
+        stepNumbers: false,
+        reset: true,
+        sandboxLink: false,
+        onChange: null,
+      },
+      opts || {}
+    );
+    this.def = def;
+    this.pattern = M.fromDef(def);
+    this.paint = 2;
+    this.nowStep = -1;
+    this.cols = [];
+    this.cellMap = {};
+    this.drag = null;
+    this.el = h('section', { class: 'player' });
+    this._up = () => {
+      this.drag = null;
+      // The click that follows a mouse press is ignored once; clear the flag
+      // afterwards in case the mouse was released somewhere else.
+      setTimeout(() => {
+        this.skipClick = false;
+      }, 0);
+    };
+    window.addEventListener('pointerup', this._up);
+    this.build();
+  }
+
+  Player.prototype.trackIds = function () {
+    const p = this.pattern;
+    return DL.INSTRUMENTS.map((i) => i.id).filter((id) => this.opts.allTracks || p.tracks[id]);
+  };
+
+  Player.prototype.build = function () {
+    const o = this.opts;
+
+    this.playBtn = h('button', {
+      class: 'play', type: 'button', 'aria-label': 'Play', html: ICON,
+      onclick: () => DL.transport.toggle(this),
+    });
+    this.nameEl = h('strong', { class: 'player-name' });
+    this.metaEl = h('span', { class: 'player-meta' });
+
+    this.bpmOut = h('output');
+    this.bpmIn = h('input', {
+      type: 'range', min: 40, max: 220, step: 1, 'aria-label': 'Tempo in beats per minute',
+      oninput: (e) => {
+        this.pattern.bpm = +e.target.value;
+        this.bpmOut.textContent = this.pattern.bpm;
+        this.changed();
+      },
+    });
+    this.swingOut = h('output');
+    this.swingIn = h('input', {
+      type: 'range', min: 50, max: 75, step: 1, 'aria-label': 'Swing amount',
+      oninput: (e) => {
+        this.pattern.swing = +e.target.value;
+        this.swingOut.textContent = this.pattern.swing + '%';
+        this.changed();
+      },
+    });
+    this.swingCtl = h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Swing'), this.swingIn, this.swingOut);
+
+    const ctls = h('div', { class: 'player-ctls' },
+      h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Tempo'), this.bpmIn, this.bpmOut),
+      this.swingCtl
+    );
+    if (o.kitSelect) {
+      this.kitIn = h('select', {
+        'aria-label': 'Drum kit',
+        onchange: (e) => {
+          this.pattern.kit = e.target.value;
+          this.changed();
+        },
+      }, Object.keys(DL.KITS).map((id) => h('option', { value: id }, DL.KITS[id].name)));
+      ctls.append(h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Kit'), this.kitIn));
+    }
+
+    this.grid = h('div', { class: 'grid' });
+    this.el.append(
+      h('div', { class: 'player-bar' }, this.playBtn, h('div', { class: 'player-title' }, this.nameEl, this.metaEl), ctls),
+      h('div', { class: 'grid-scroll' }, this.grid)
+    );
+
+    if (o.editable) {
+      this.paintBtns = PAINTS.map((pt) =>
+        h('button', {
+          type: 'button', class: 'seg-btn', 'aria-pressed': pt.lv === this.paint ? 'true' : 'false',
+          onclick: () => this.setPaint(pt.lv),
+        }, h('span', { class: 'swatch l' + pt.lv }), pt.name)
+      );
+      const tools = h('div', { class: 'player-tools' },
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Hit level to draw' }, h('span', { class: 'seg-label' }, 'Draw'), this.paintBtns)
+      );
+      const right = h('div', { class: 'tools-right' });
+      if (o.reset) right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, 'Reset'));
+      if (o.sandboxLink) {
+        right.append(h('button', {
+          type: 'button', class: 'mbtn',
+          onclick: () => {
+            location.hash = '#/sandbox/' + M.encode(this.pattern);
+          },
+        }, 'Open in sandbox'));
+      }
+      tools.append(right);
+      this.el.append(tools);
+      this.bindEditing();
+    }
+    this.grid.addEventListener('click', (e) => {
+      const label = e.target.closest('.label[data-mute]');
+      if (label) this.toggleMute(label.dataset.mute);
+    });
+
+    this.sync();
+    this.renderGrid();
+  };
+
+  // Refresh the controls from the pattern (after loading or resizing).
+  Player.prototype.sync = function () {
+    const p = this.pattern;
+    const n = M.total(p);
+    this.nameEl.textContent = p.name;
+    let meta = n + ' steps';
+    if (p.bars > 1) meta += ', ' + p.bars + ' bars';
+    if (p.spb === 3 || p.spb === 6) meta += ', triplet grid';
+    if (p.beats !== 4) meta += ', ' + p.beats + ' beats per bar';
+    this.metaEl.textContent = meta;
+    this.bpmIn.value = p.bpm;
+    this.bpmOut.textContent = p.bpm;
+    this.swingIn.value = p.swing;
+    this.swingOut.textContent = p.swing + '%';
+    const canSwing = p.spb === 4 || p.spb === 8;
+    this.swingIn.disabled = !canSwing;
+    this.swingCtl.classList.toggle('disabled', !canSwing);
+    this.swingCtl.title = canSwing ? '' : 'Triplet grids are already shuffled, so swing does not apply.';
+    if (this.kitIn) this.kitIn.value = p.kit;
+  };
+
+  Player.prototype.renderGrid = function () {
+    const p = this.pattern;
+    const n = M.total(p);
+    const barLen = p.spb * p.beats;
+    // One line holds a single bar, or two when the bars are short enough.
+    const perLine = Math.min(n, barLen <= 16 && p.bars > 1 ? barLen * 2 : barLen);
+    const ids = this.trackIds();
+    ids.forEach((id) => {
+      if (!p.tracks[id]) p.tracks[id] = new Array(n).fill(0);
+    });
+
+    this.cols = Array.from({ length: n }, () => []);
+    this.cellMap = {};
+    this.trackOrder = ids;
+    this.grid.textContent = '';
+    this.grid.style.setProperty('--steps', perLine);
+    this.grid.classList.toggle('dense', perLine > 16);
+
+    for (let start = 0; start < n; start += perLine) {
+      const end = Math.min(n, start + perLine);
+      const line = h('div', { class: 'line' });
+      const firstBar = Math.floor(start / barLen) + 1;
+      const lastBar = Math.floor((end - 1) / barLen) + 1;
+      const tag = p.bars > 1 ? (firstBar === lastBar ? 'Bar ' + firstBar : 'Bars ' + firstBar + '-' + lastBar) : 'Count';
+      line.append(this.rowEl('count', tag, start, end));
+      if (this.opts.stepNumbers) line.append(this.rowEl('steps', 'Step', start, end));
+      ids.forEach((id) => line.append(this.rowEl(id, null, start, end)));
+      this.grid.append(line);
+    }
+    this.nowStep = -1;
+  };
+
+  Player.prototype.rowEl = function (kind, tag, start, end) {
+    const p = this.pattern;
+    const barLen = p.spb * p.beats;
+    const isTrack = kind !== 'count' && kind !== 'steps';
+    const row = h('div', { class: 'row ' + (isTrack ? 'track' : 'guide guide-' + kind) });
+    if (isTrack) {
+      const inst = DL.INST[kind];
+      if (p.mutes[kind]) row.classList.add('muted');
+      row.append(h('button', {
+        type: 'button', class: 'label', 'data-mute': kind,
+        'aria-pressed': p.mutes[kind] ? 'true' : 'false',
+        title: 'Mute or unmute ' + inst.name.toLowerCase(),
+      }, h('span', { class: 'label-name' }, inst.name), h('span', { class: 'label-short', 'aria-hidden': 'true' }, inst.short)));
+      this.cellMap[kind] = this.cellMap[kind] || [];
+    } else {
+      row.append(h('div', { class: 'label guide-label' }, tag));
+    }
+
+    const cells = h('div', { class: 'cells' });
+    const counts = COUNTS[p.spb] || [];
+    let beatEl = null;
+    for (let s = start; s < end; s++) {
+      const inBar = s % barLen;
+      const beat = Math.floor(inBar / p.spb);
+      const pos = inBar % p.spb;
+      if (pos === 0) {
+        beatEl = h('div', { class: 'beat b' + (beat % 4) + (inBar === 0 && s !== start ? ' bar-start' : '') });
+        cells.append(beatEl);
+      }
+      let el;
+      if (kind === 'count') {
+        const txt = counts[pos] === '#' ? String(beat + 1) : counts[pos] || '';
+        el = h('span', { class: 'count' + (pos === 0 ? ' num' : '') }, txt);
+      } else if (kind === 'steps') {
+        el = h('span', { class: 'count stepnum' }, String(inBar + 1));
+      } else {
+        const lv = p.tracks[kind][s] || 0;
+        el = h('button', {
+          type: 'button', class: 'cell l' + lv, 'data-t': kind, 'data-s': s,
+          tabindex: s === 0 ? '0' : '-1',
+          disabled: !this.opts.editable,
+          'aria-label': this.cellLabel(kind, s, lv),
+        });
+        this.cellMap[kind][s] = el;
+      }
+      this.cols[s].push(el);
+      beatEl.append(el);
+    }
+    row.append(cells);
+    return row;
+  };
+
+  Player.prototype.cellLabel = function (id, s, lv) {
+    const p = this.pattern;
+    const inBar = s % (p.spb * p.beats);
+    const beat = Math.floor(inBar / p.spb) + 1;
+    const pos = (POSITION_NAMES[p.spb] || [])[inBar % p.spb] || '';
+    return DL.INST[id].name + ', step ' + (inBar + 1) + ' (beat ' + beat + pos + '): ' + LEVEL_NAMES[lv];
+  };
+
+  Player.prototype.bindEditing = function () {
+    const g = this.grid;
+    const nextLevel = (cur) => {
+      // Normal is a plain toggle. Accent and Ghost set that level, or clear it if already set.
+      if (this.paint === 2) return cur ? 0 : 2;
+      return cur === this.paint ? 0 : this.paint;
+    };
+    g.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return; // touch and pen use click
+      const c = e.target.closest('.cell');
+      if (!c) return;
+      const id = c.dataset.t, s = +c.dataset.s;
+      const v = nextLevel(this.pattern.tracks[id][s]);
+      this.drag = { v };
+      this.skipClick = true;
+      this.setStep(id, s, v, true);
+    });
+    g.addEventListener('pointerover', (e) => {
+      if (!this.drag || e.buttons !== 1) return;
+      const c = e.target.closest('.cell');
+      if (c) this.setStep(c.dataset.t, +c.dataset.s, this.drag.v, false);
+    });
+    g.addEventListener('click', (e) => {
+      const c = e.target.closest('.cell');
+      if (!c) return;
+      if (this.skipClick) {
+        this.skipClick = false;
+        return;
+      }
+      const id = c.dataset.t, s = +c.dataset.s;
+      this.setStep(id, s, nextLevel(this.pattern.tracks[id][s]), true);
+    });
+    // Arrow keys move between squares.
+    g.addEventListener('keydown', (e) => {
+      const c = e.target.closest && e.target.closest('.cell');
+      if (!c) return;
+      const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      const dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (!dx && !dy) return;
+      e.preventDefault();
+      const n = M.total(this.pattern);
+      const ti = this.trackOrder.indexOf(c.dataset.t) + dy;
+      const s = (+c.dataset.s + dx + n) % n;
+      const id = this.trackOrder[Math.max(0, Math.min(this.trackOrder.length - 1, ti))];
+      const target = this.cellMap[id][s];
+      if (target) target.focus();
+    });
+  };
+
+  Player.prototype.setStep = function (id, s, v, audition) {
+    const a = this.pattern.tracks[id];
+    if (!a || a[s] === v) return;
+    a[s] = v;
+    const el = this.cellMap[id] && this.cellMap[id][s];
+    if (el) {
+      el.className = 'cell l' + v + (s === this.nowStep ? ' now' : '');
+      el.setAttribute('aria-label', this.cellLabel(id, s, v));
+    }
+    if (audition && v && !DL.transport.isPlaying(this)) DL.audio.audition(id, v, this.pattern.kit);
+    this.changed();
+  };
+
+  Player.prototype.setPaint = function (lv) {
+    this.paint = lv;
+    this.paintBtns.forEach((b, i) => b.setAttribute('aria-pressed', PAINTS[i].lv === lv ? 'true' : 'false'));
+  };
+
+  Player.prototype.toggleMute = function (id) {
+    const p = this.pattern;
+    p.mutes[id] = !p.mutes[id];
+    this.grid.querySelectorAll('.label[data-mute="' + id + '"]').forEach((b) => {
+      b.setAttribute('aria-pressed', p.mutes[id] ? 'true' : 'false');
+      b.parentNode.classList.toggle('muted', !!p.mutes[id]);
+    });
+  };
+
+  Player.prototype.changed = function () {
+    if (this.opts.onChange) this.opts.onChange(this.pattern);
+  };
+
+  // Replace the whole pattern (sandbox loading, resizing).
+  Player.prototype.setPattern = function (pattern) {
+    const wasPlaying = DL.transport.isPlaying(this);
+    this.pattern = pattern;
+    this.sync();
+    this.renderGrid();
+    if (wasPlaying) this.playBtn.classList.add('playing');
+    this.changed();
+  };
+
+  // Overwrite some tracks from strings (used by "Show answer").
+  Player.prototype.applyTracks = function (tracks) {
+    const n = M.total(this.pattern);
+    Object.keys(tracks).forEach((id) => {
+      this.pattern.tracks[id] = M.fit(M.parse(tracks[id]), n);
+    });
+    this.renderGrid();
+    this.changed();
+  };
+
+  Player.prototype.reset = function () {
+    const mutes = this.pattern.mutes;
+    this.pattern = M.fromDef(this.def);
+    this.pattern.mutes = mutes;
+    this.sync();
+    this.renderGrid();
+    this.changed();
+  };
+
+  /* --- called by the transport --- */
+  Player.prototype.onPlay = function () {
+    this.playBtn.classList.add('playing');
+    this.playBtn.setAttribute('aria-label', 'Stop');
+    this.el.classList.add('is-playing');
+  };
+  Player.prototype.onStop = function () {
+    this.playBtn.classList.remove('playing');
+    this.playBtn.setAttribute('aria-label', 'Play');
+    this.el.classList.remove('is-playing');
+  };
+  Player.prototype.onStep = function (s) {
+    const prev = this.cols[this.nowStep];
+    if (prev) prev.forEach((el) => el.classList.remove('now'));
+    this.nowStep = s;
+    const cur = this.cols[s];
+    if (cur) cur.forEach((el) => el.classList.add('now'));
+  };
+
+  Player.prototype.destroy = function () {
+    if (DL.transport.isPlaying(this)) DL.transport.stop();
+    window.removeEventListener('pointerup', this._up);
+  };
+
+  DL.Player = Player;
+})();

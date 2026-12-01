@@ -60,6 +60,31 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
+  DL.toast = toast;
+
+  /* ---------- device mode ---------- */
+  const deviceBtn = document.getElementById('device-toggle');
+  function syncDeviceBtn() {
+    const on = !!DL.device.current;
+    deviceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function setDevice(id) {
+    DL.device.set(id);
+    toast(DL.device.current
+      ? 'FM1 mode on: beats now show their Sloop keys'
+      : 'FM1 mode off');
+  }
+  deviceBtn.addEventListener('click', () => setDevice(DL.device.current ? 'generic' : 'sloop'));
+  DL.device.onChange(syncDeviceBtn);
+  syncDeviceBtn();
+
+  // Shown in generic mode only: an invitation to switch the device layer on.
+  function deviceInvite(text) {
+    return h('aside', { class: 'device-invite generic-only' },
+      h('div', null, h('b', null, 'Playing an M-VAVE FM1 with the Sloop firmware? '), text),
+      h('button', { type: 'button', class: 'btn small', onclick: () => setDevice('sloop') }, 'Turn on FM1 mode')
+    );
+  }
 
   function copyText(text, okMsg) {
     const fallback = () => {
@@ -254,7 +279,9 @@
       )
     );
 
-    view.append(hero, demoWrap, doors, outline);
+    view.append(hero, demoWrap, doors,
+      deviceInvite('FM1 mode adds the keys to press under every beat, and FM1 notes to the lessons.'),
+      outline);
   }
 
   function renderBlock(b, lesson, i) {
@@ -262,6 +289,8 @@
       case 'p': return h('p', { html: b.html });
       case 'h': return h('h2', null, b.text);
       case 'ul': return h('ul', null, b.items.map((it) => h('li', { html: it })));
+      case 'ol': return h('ol', null, b.items.map((it) => h('li', { html: it })));
+      case 'keymap': return DL.DEVICES.sloop.keymapEl();
       case 'note': return h('aside', { class: 'note', html: b.html });
       case 'table':
         return h('div', { class: 'table-wrap' }, h('table', null,
@@ -325,6 +354,17 @@
       h('h1', null, lesson.title),
       h('p', { class: 'lead' }, lesson.summary),
       lesson.blocks.map((b, i) => renderBlock(b, lesson, i)),
+      lesson.id === 'device' ? deviceInvite('Turn on FM1 mode and this page fills in with the exact buttons.') : null,
+      // Notes for each device, shown only while that device is switched on.
+      Object.keys(DL.DEVICES).map((id) => {
+        const dev = DL.DEVICES[id];
+        const notes = dev.lessonNotes[lesson.id];
+        if (!notes) return null;
+        return h('section', { class: 'device-notes', 'data-device': id },
+          h('p', { class: 'device-notes-tag' }, h('span', { class: 'tag' }, dev.short), dev.label),
+          notes.map((b) => renderBlock(b, lesson, -1))
+        );
+      }),
       h('nav', { class: 'lesson-nav' },
         prev ? h('a', { class: 'btn', href: '#/learn/' + prev.id }, '← ' + prev.title) : h('span'),
         next
@@ -376,7 +416,7 @@
       return;
     }
     document.title = def.name + ' · Drum Lab';
-    const pl = mount(def, { kitSelect: true, stepNumbers: (def.spb || 4) <= 4, sandboxLink: true });
+    const pl = mount(def, { kitSelect: true, stepNumbers: (def.spb || 4) <= 4, sandboxLink: true, deviceOpen: true });
     const siblings = DL.PATTERNS.filter((p) => p.genre === def.genre);
     const at = siblings.indexOf(def);
     const prev = siblings[at - 1], next = siblings[at + 1];
@@ -410,7 +450,7 @@
     if (!def) def = DL.store.get('sandbox', null) || blank;
 
     const save = (p) => DL.store.set('sandbox', M.toDef(p));
-    const pl = mount(def, { allTracks: true, kitSelect: true, stepNumbers: true, reset: false, onChange: save });
+    const pl = mount(def, { allTracks: true, kitSelect: true, stepNumbers: true, reset: false, deviceOpen: true, onChange: save });
 
     const nameIn = h('input', {
       type: 'text', class: 'field', maxlength: 60, value: pl.pattern.name, 'aria-label': 'Beat name',
@@ -512,6 +552,16 @@
         type: 'button', class: 'btn',
         onclick: () => {
           const p = pl.pattern;
+          if (!Object.keys(p.tracks).some((id) => p.tracks[id].some(Boolean))) return toast('Nothing to save yet');
+          // General MIDI drum notes, or the device's own layout when one is switched on.
+          const dev = DL.device.current;
+          toast('Saved ' + DL.midi.download(p, dev ? dev.noteMap(p) : null));
+        },
+      }, 'Download MIDI'),
+      h('button', {
+        type: 'button', class: 'btn',
+        onclick: () => {
+          const p = pl.pattern;
           Object.keys(p.tracks).forEach((id) => p.tracks[id].fill(0));
           pl.setPattern(p);
         },
@@ -534,7 +584,8 @@
         h('li', null, 'Click a square to add or remove a hit. With a mouse you can drag across several.'),
         h('li', null, 'Choose Accent or Ghost under the grid to draw loud and soft hits.'),
         h('li', null, 'Click a drum name to mute it. Press the space bar to play and stop.'),
-        h('li', null, 'Going from 1 bar to 2 or 4 copies what you have, ready for a variation.')
+        h('li', null, 'Going from 1 bar to 2 or 4 copies what you have, ready for a variation.'),
+        h('li', null, 'Download MIDI saves the beat as a drum file for a DAW or a drum machine. Swing is not written into the file.')
       ),
       h('section', { class: 'saved' }, h('h2', null, 'Saved beats'), savedList)
     );

@@ -469,9 +469,8 @@
     },
     {
       id: 'device', part: 'build', title: 'From this grid to your hardware',
-      summary: 'What carries over to a real step sequencer. Device-specific notes come later.',
+      summary: 'What carries over to a real step sequencer, and the exact buttons for the FM1.',
       blocks: [
-        NOTE('<b>Work in progress.</b> This page is general on purpose. Once the M-Vave FM1 arrives, it will be filled in with the exact buttons and menus for that device and its Sloop firmware.'),
         P('Everything on this site was written to transfer to hardware. Whatever step sequencer you use, the ideas map across like this.'),
         TABLE(['On this site', 'On a hardware step sequencer'], [
           ['A row in the grid', 'A track, part or voice. You select one at a time, then enter its steps.'],

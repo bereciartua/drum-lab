@@ -39,6 +39,7 @@
         stepNumbers: false,
         reset: true,
         sandboxLink: false,
+        deviceOpen: false, // start with the device panel unfolded
         onChange: null,
       },
       opts || {}
@@ -148,8 +149,32 @@
       if (label) this.toggleMute(label.dataset.mute);
     });
 
+    // How to enter this beat on the device that is switched on (hidden in generic mode).
+    this.devEl = h('details', { class: 'device-panel' });
+    this.devEl.open = !!o.deviceOpen;
+    this.devEl.addEventListener('toggle', () => this.renderDevice());
+    this.el.append(this.devEl);
+    this._offDevice = DL.device.onChange(() => this.renderDevice());
+
     this.sync();
     this.renderGrid();
+    this.renderDevice();
+  };
+
+  Player.prototype.renderDevice = function () {
+    const dev = DL.device.current;
+    this.devEl.hidden = !dev;
+    if (dev) dev.renderPanel(this.devEl, this.pattern);
+  };
+
+  // Redraw the device panel once, however many squares one action changed.
+  Player.prototype.queueDevice = function () {
+    if (this._devQueued || !DL.device.current) return;
+    this._devQueued = true;
+    Promise.resolve().then(() => {
+      this._devQueued = false;
+      this.renderDevice();
+    });
   };
 
   // Refresh the controls from the pattern (after loading or resizing).
@@ -342,6 +367,7 @@
   };
 
   Player.prototype.changed = function () {
+    this.queueDevice();
     if (this.opts.onChange) this.opts.onChange(this.pattern);
   };
 
@@ -396,6 +422,7 @@
   Player.prototype.destroy = function () {
     if (DL.transport.isPlaying(this)) DL.transport.stop();
     window.removeEventListener('pointerup', this._up);
+    this._offDevice();
   };
 
   DL.Player = Player;

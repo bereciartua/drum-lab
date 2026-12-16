@@ -246,6 +246,7 @@
       DL.rhythm.tap({ body, progress, seed, cleanups });
       const source = listen({ ...basic, bpm: 90 }, 'Play the pulse');
       const scores = [];
+      const latest = h('div');
       body.append(note('Tap once on every beat. The feedback includes browser and device latency.'));
       const pad = button(
         'Tap',
@@ -259,13 +260,12 @@
           if (source.last != null && beat !== source.last + 1) scores.length = 0;
           source.last = beat;
           const error = Math.round((dt - beat * dur) * 1000);
+          latest.replaceChildren(DL.rhythm.offsetRow('Last tap', error, dur * 500));
           scores.push(Math.abs(error));
           if (scores.length > 8) scores.shift();
           const mean = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
           result.textContent =
-            Math.abs(error) +
-            ' ms ' +
-            (error < 0 ? 'early' : 'late') +
+            DL.rhythm.offsetText(error) +
             ' · mean error ' +
             mean +
             ' ms across ' +
@@ -282,7 +282,7 @@
           source.zero = source.last = null;
         }
       };
-      body.append(pad, result);
+      body.append(pad, latest, result);
     } else if (index === 10) {
       const pl = mount(
         { name: 'Start with a thump', bpm: 90, tracks: { kick: 'x... x... x... x...' } },

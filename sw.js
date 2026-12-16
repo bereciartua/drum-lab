@@ -1,6 +1,6 @@
 /* The scope can be a subdirectory, including /drum-lab/ on GitHub Pages. */
 const prefix = 'drumlab:' + self.registration.scope;
-const cacheName = prefix + 'v6';
+const cacheName = prefix + 'v7';
 const shell = [
   './',
   'index.html',
@@ -9,7 +9,7 @@ const shell = [
   'manifest.webmanifest',
   'icon-192.png',
   'icon-512.png',
-  ...'model theme audio timing transport midi patterns lessons devices visuals player io catalogue ui guide views practice workspace studio hardware course es sound profiles notation performance rhythm app'
+  ...'model theme audio timing transport midi patterns lessons devices visuals player io catalogue ui guide views practice workspace studio hardware course es sound profiles notation performance rhythm rehearsal app'
     .split(' ')
     .map((name) => 'js/' + name + '.js'),
 ];

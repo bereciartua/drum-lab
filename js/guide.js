@@ -82,6 +82,7 @@
             'Acércate',
             'Amplía la cuadrícula para ver menos pasos y usa las flechas para cambiar de página. Esc sale de la vista ampliada.',
           ],
+          ['Practica una parte', 'En Bucle y velocidad, repite un compás o varios pasos al 50 %, 75 % o 100 %. Grupos muestra la distancia entre golpes.'],
         ]
       : [
           [
@@ -101,6 +102,7 @@
             'See more detail',
             'Zoom shows fewer steps at once. Use the arrows to change pages. Expand fills the screen. Press Escape to return.',
           ],
+          ['Practice a passage', 'Use Loop & speed to repeat a bar or a range of steps at 50%, 75% or full speed. Choose Groups to see the spacing between hits.'],
         ];
     const guide = h(
       'div',

@@ -2,6 +2,17 @@
 (function (DL) {
   const { model: M, timing: T } = DL;
   let src, timer, raf, step, nextTime, round, pattern, queue, boundary;
+  // Playback settings belong to the player. Never scale the pattern used for export.
+  function beatSeconds(source, p) {
+    if (source.externalTempo) return (60 / source.externalTempo) * 4 / p.unit;
+    if (source.live) return 60 / source.live.bpm;
+    return 60 / (p.bpm * (source.speed || 1));
+  }
+  function range(source, p) {
+    const loop = source.loopRange;
+    if (!source.live && loop && loop.start >= 0 && loop.start < loop.end && loop.end <= M.total(p)) return loop;
+    return { start: 0, end: M.total(p) };
+  }
   function schedule() {
     const ctx = DL.audio.ctx;
     if (!src || !ctx) return;
@@ -9,18 +20,19 @@
       // A sleeping tab should not replay minutes of overdue hits.
       nextTime = ctx.currentTime + 0.08;
       queue = [];
-      step = 0;
+      step = null;
       round = 0;
     }
     while (nextTime < ctx.currentTime + 0.15) {
       if (!src.patternFor) pattern = src.pattern;
-      if (!pattern || step >= M.total(pattern)) step = 0;
-      if (!step) {
+      const first = step == null || step >= M.total(pattern);
+      if (first) {
         pattern = src.patternFor?.(round) || src.pattern;
         boundary = src.boundary?.(round, pattern);
+        step = range(src, pattern).start;
       }
       const p = pattern,
-        beatSec = src.externalTempo ? ((60 / src.externalTempo) * 4) / p.unit : 60 / p.bpm;
+        beatSec = beatSeconds(src, p);
       const base = T.at(p, step);
       for (const e of T.events(p, step, round, { audible: true, fill: src.fill })) {
         const t = nextTime + (e.time - base) * beatSec;
@@ -29,7 +41,7 @@
       }
       if (p.bass && !p.solo && step % p.spb === 0) DL.audio.bass(nextTime, step / p.spb, beatSec);
       src.clockOut?.(nextTime, beatSec, step, p);
-      queue.push({ step, time: nextTime, round, p, boundary: step === 0 ? boundary : null });
+      queue.push({ step, time: nextTime, round, p, boundary: first ? boundary : null });
       const end = T.at(p, step + 1);
       if (src.click || src.onCount) {
         const n = src.subdivision || p.spb;
@@ -46,8 +58,8 @@
         }
       }
       nextTime += (end - base) * beatSec;
-      if (++step >= M.total(p)) {
-        step = 0;
+      if (++step >= range(src, p).end) {
+        step = null;
         round++;
       }
     }
@@ -88,7 +100,8 @@
     const ctx = DL.audio.ensure();
     if (!ctx) return DL.toast('Audio unavailable in this browser');
     src = DL.transport.last = source;
-    step = round = 0;
+    step = null;
+    round = 0;
     pattern = source.pattern;
     nextTime = ctx.currentTime + 0.085;
     source.onPlay();
@@ -98,6 +111,8 @@
     document.dispatchEvent(new Event('transportchange'));
   }
   DL.transport = {
+    beatSeconds,
+    range,
     play,
     stop,
     last: null,

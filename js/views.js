@@ -123,6 +123,7 @@
           });
         }
       }
+      pl.refreshPractice?.();
     };
     const resize = () => {
       zoom = mobile.matches;
@@ -279,6 +280,7 @@
     });
     el.querySelector('.player-bar').append(pager);
     DL.guide.playerTools(pl, aids);
+    DL.rehearsal(pl);
   }
 
   // Swap on the audio boundary, then draw the new version on its downbeat.

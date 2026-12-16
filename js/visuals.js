@@ -113,11 +113,15 @@
         this.bar = +this.bars.value;
         this.render();
       } });
+      this.loop = h('button', {
+        type: 'button', class: 'mbtn', onclick: () => player.loopBar(this.bar),
+      }, es ? 'Repetir compás' : 'Loop this bar');
       this.setPlaying(false);
       this.panel = h('div', { class: 'visuals', hidden: !player.opts.visualsOpen },
         player.opts.heroWheel ? null : this.wheel,
         h('div', { class: 'hit-chart' },
-          h('div', { class: 'hit-heading' }, h('strong', null, es ? 'Golpes por paso' : 'Hits by step'), this.bars),
+          h('div', { class: 'hit-heading' }, h('strong', null, es ? 'Golpes por paso' : 'Hits by step'),
+            h('div', { class: 'bar-pick' }, this.bars, this.loop)),
           h('p', null, es
             ? 'Cada bloque es un instrumento. Cuanto más alto, más fuerte. Pulsa un paso para escucharlo.'
             : 'Each block is one drum. Taller blocks mean stronger hits. Select a step to hear it.'),
@@ -186,6 +190,8 @@
             h('option', { value: i }, (this.es ? 'Compás ' : 'Bar ') + (i + 1))));
         }
         this.bars.value = String(this.bar);
+        this.loop.hidden = p.bars === 1 || p !== this.player.pattern;
+        this.loop.setAttribute('aria-pressed', String(this.player.loopBarIndex === this.bar));
         this.drawChart(p, ids, start, n);
       }
       this.showStep(step, p);

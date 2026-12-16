@@ -172,11 +172,16 @@
     const pulses = [];
     const clockInfo = h('output');
     let follow = false;
+    function setExternalTempo(value) {
+      const wasFollowing = !!pl.externalTempo;
+      pl.externalTempo = value;
+      if (wasFollowing !== !!value) pl.el.dispatchEvent(new Event('clockchange'));
+    }
     const followControl = toggle('Follow MIDI tempo and transport', false, (v) => {
       if (v && clock) sendControl.querySelector('input').click();
       follow = v;
       pulses.length = 0;
-      pl.externalTempo = null;
+      setExternalTempo(null);
       clockInfo.textContent = v ? 'Waiting for clock' : '';
     });
     const sendControl = toggle('Send clock and transport', false, (v) => {
@@ -202,7 +207,7 @@
       if (pulses.length >= 7) {
         const tempo = (60000 * (pulses.length - 1)) / (24 * (now - pulses[0]));
         if (tempo >= 20 && tempo <= 300) {
-          pl.externalTempo = tempo;
+          setExternalTempo(tempo);
           clockInfo.textContent = 'Following ' + Math.round(tempo) + ' quarter notes/min';
         }
       }
@@ -233,7 +238,7 @@
     function disconnect() {
       if (input) input.onmidimessage = null;
       pulses.length = 0;
-      pl.externalTempo = null;
+      setExternalTempo(null);
       clockInfo.textContent = follow ? 'Waiting for clock' : '';
       if (output) {
         output.clear?.();

@@ -6,7 +6,7 @@
     for (let i = 0; i <= expected.length; i++)
       for (let j = 0; j <= actual.length; j++) {
         if (!i && !j) {
-          dp[0][0] = { errors: [], cost: 0 };
+          dp[0][0] = { matches: [], cost: 0 };
           continue;
         }
         const choices = [];
@@ -15,20 +15,63 @@
         const delta = Math.round(actual[j - 1] - expected[i - 1]);
         if (i && j && Math.abs(delta) <= tolerance) {
           const prev = dp[i - 1][j - 1];
-          choices.push({ errors: [...prev.errors, delta], cost: prev.cost + Math.abs(delta) });
+          choices.push({
+            matches: [...prev.matches, { target: i - 1, tap: j - 1, delta }],
+            cost: prev.cost + Math.abs(delta),
+          });
         }
-        dp[i][j] = choices.sort((a, b) => b.errors.length - a.errors.length || a.cost - b.cost)[0];
+        dp[i][j] = choices.sort((a, b) => b.matches.length - a.matches.length || a.cost - b.cost)[0];
       }
-    const { errors, cost } = dp.at(-1).at(-1);
+    const { matches, cost } = dp.at(-1).at(-1);
+    const errors = matches.map((m) => m.delta);
     return {
+      matches,
       errors,
       mean: errors.length ? Math.round(cost / errors.length) : null,
       missed: expected.length - errors.length,
       extra: actual.length - errors.length,
     };
   }
+
+  const tolerance = 115;
+  const offsetText = (ms) => ms === 0 ? 'On time' : Math.abs(ms) + ' ms ' + (ms < 0 ? 'early' : 'late');
+  function offsetRow(name, delta, scale) {
+    const type = delta == null ? 'missed' : delta < 0 ? 'early' : delta > 0 ? 'late' : 'on-time';
+    return h('div', { class: 'offset-row ' + type },
+      h('b', null, name),
+      h('div', { class: 'offset-track', 'aria-hidden': 'true' }, delta == null ? null :
+        h('i', { style: 'left:' + (50 + 50 * delta / scale) + '%' })),
+      h('span', null, delta == null ? 'Missed' : offsetText(delta)));
+  }
+
+  // Both lanes share a time scale. Leave room for an early first tap.
+  function timingChart(targets, taps, result, duration) {
+    const x = (ms) => (ms + 160) * 100 / (duration + 320) + '%';
+    const mark = (time, cls) => h('i', { class: cls, style: 'left:' + x(time) });
+    const matched = new Set(result.matches.map((m) => m.tap));
+    const extras = taps.filter((_, i) => !matched.has(i));
+    const axis = h('div', { class: 'tap-axis', 'aria-hidden': 'true' },
+      [0, 1, 2, 3, 4].map((i) => h('span', { style: 'left:' + x(i * duration / 4) }, i < 4 ? i + 1 : '')),
+      h('div', { class: 'target-lane' }, targets.map((time) => mark(time, 'target-dot'))),
+      h('div', { class: 'actual-lane' }, taps.map((time, i) => mark(time, matched.has(i) ? 'tap-dot' : 'extra-dot'))));
+    const offsets = targets.map((ms, i) => {
+      const match = result.matches.find((m) => m.target === i);
+      return offsetRow('Step ' + (1 + Math.round(16 * ms / duration)), match?.delta, tolerance);
+    });
+    return h('section', { class: 'tap-chart', 'aria-label': 'Your timing' },
+      h('h3', null, 'Your timing'),
+      h('div', { class: 'tap-lanes' }, h('div', null, h('b', null, 'Target'), h('b', null, 'You')), axis),
+      h('div', { class: 'offset-key', 'aria-hidden': 'true' },
+        h('span', null, 'Early'), h('span', null, 'On time'), h('span', null, 'Late')),
+      offsets,
+      extras.length ? h('p', { class: 'extra-times' }, '× Extra taps · ',
+        extras.map((ms) => Math.round(ms) + ' ms').join(', '), ' from the first beat.') : null,
+      DL.ui.note('The center line is the target. Each side spans ' + tolerance + ' ms. Timing includes device latency.'));
+  }
+
   function tap({ body, progress, cleanups, seed }) {
     const { row, note, button, select } = DL.ui;
+    const chart = h('div');
     const status = h('p', { role: 'status' }),
       flash = h('output');
     const rhythms = ['x... ..x. x... ..x.', 'x..x ..x. ..x. x...', 'x... x.x. .... x.x.', 'x.x. .x.. x..x ....'];
@@ -45,6 +88,11 @@
       'btn primary tap-pad',
     );
     const start = button('Listen then repeat', () => DL.transport.toggle(source), 'btn primary');
+    level.addEventListener('change', () => {
+      chart.replaceChildren();
+      status.textContent = '';
+      flash.textContent = '';
+    });
     let taps = [],
       zero = null,
       targets = [],
@@ -65,6 +113,7 @@
         return round ? { ...this.pattern, mutes: { snare: true } } : this.pattern;
       },
       onPlay() {
+        chart.replaceChildren();
         this.pattern.tracks.snare = M.parse(rhythms[+level.value]);
         targets = DL.timing.loop(this.pattern).map((e) => (e.time * 60000) / this.pattern.bpm);
         taps = [];
@@ -82,7 +131,7 @@
         if (r === 1 && s === 0) status.textContent = 'Your turn · repeat the snare';
         if (r === 2 && !done) {
           done = true;
-          const result = score(targets, taps);
+          const result = score(targets, taps, tolerance);
           const win = !result.missed && !result.extra;
           status.textContent =
             (win ? 'Matched! ' : 'Try again. ') +
@@ -90,14 +139,9 @@
             ' missed · ' +
             result.extra +
             ' extra' +
-            (result.mean == null
-              ? ''
-              : ' · mean error ' +
-                result.mean +
-                ' ms · ' +
-                result.errors
-                  .map((v) => (v === 0 ? 'on time' : Math.abs(v) + ' ms ' + (v < 0 ? 'early' : 'late')))
-                  .join(', '));
+            (result.mean == null ? '' : ' · mean error ' + result.mean + ' ms');
+          flash.textContent = '';
+          chart.replaceChildren(timingChart(targets, taps, result, 240000 / this.pattern.bpm));
           if (win) progress(true);
           queueMicrotask(() => {
             if (DL.transport.isPlaying(this)) DL.transport.stop();
@@ -162,6 +206,7 @@
       status,
       pad,
       flash,
+      chart,
       h('h3', null, 'Steady pulse warm-up'),
     );
   }
@@ -258,5 +303,5 @@
       row(ratchet, fill, variation),
     );
   }
-  DL.rhythm = { score, tap, detective, hardware };
+  DL.rhythm = { score, tap, detective, hardware, offsetRow, offsetText };
 })(globalThis.DL);

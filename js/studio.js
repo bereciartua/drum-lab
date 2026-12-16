@@ -149,10 +149,10 @@
       if (pl.playingSection && pl.playingSection !== pl.activeSection)
         return DL.toast('Record when the selected section plays');
       let pos = pl.nowStep % M.total(p);
-      const half =
-        ((DL.timing.at(p, pos + 1) - DL.timing.at(p, pos)) * 30) /
-        (pl.externalTempo ? (pl.externalTempo * p.unit) / 4 : pl.live?.bpm || p.bpm);
-      if (DL.audio.ctx.currentTime - pl.playTime > half) pos = (pos + 1) % M.total(p);
+      const beat = DL.transport.beatSeconds(pl, p);
+      const half = (DL.timing.at(p, pos + 1) - DL.timing.at(p, pos)) * beat / 2;
+      const range = DL.transport.range(pl, p);
+      if (DL.audio.ctx.currentTime - pl.playTime > half) pos = pos + 1 >= range.end ? range.start : pos + 1;
       p.tracks[id][pos] = lv;
       p.hits[id + ':' + pos] = { velocity };
       const cell = pl.cellMap[id][pos];

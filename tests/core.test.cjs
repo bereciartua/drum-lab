@@ -151,7 +151,7 @@ test('64-step Sloop limit and clave fallback', () => {
   assert(!sloop.plan(p).fits);
   assert.equal(sloop.swingValue(67), 68);
 });
-test('scheduler skips stale events after a stalled tab and resets the playhead', (t) => {
+function fakeClock(t) {
   const context = { currentTime: 0 },
     triggers = [],
     steps = [];
@@ -176,6 +176,10 @@ test('scheduler skips stale events after a stalled tab and resets the playhead',
   t.after(() => (DL.audio = original));
   DL.audio = { ctx: context, ensure: () => context, trigger: (id, t) => triggers.push(t), silence() {} };
   require('../js/transport.js');
+  return { context, triggers, steps, tick: () => tick(), draw: () => draw() };
+}
+test('scheduler skips stale events after a stalled tab and resets the playhead', (t) => {
+  const { context, triggers, steps, tick, draw } = fakeClock(t);
   DL.transport.play({
     pattern: M.fromDef({ spb: 8, bpm: 120, tracks: { kick: 'x' } }),
     onStep: (s) => steps.push(s),
@@ -192,6 +196,42 @@ test('scheduler skips stale events after a stalled tab and resets the playhead',
   DL.transport.stop();
   assert.equal(steps.at(-1), -1);
   assert.equal(DL.transport.isPlaying(), false);
+});
+test('a partial loop keeps swung timing, playback speed and round boundaries', (t) => {
+  const { context, tick, draw, steps, triggers } = fakeClock(t);
+  const p = M.fromDef({ bpm: 120, swing: 60, tracks: { kick: 'xxxx xxxx xxxx xxxx' } });
+  const original = M.encode(p);
+  const boundaries = [];
+  const source = {
+    pattern: p, speed: 0.5, loopRange: { start: 5, end: 7 },
+    patternFor: () => p,
+    boundary: (round) => () => boundaries.push(round),
+    onStep: (s) => steps.push(s),
+    onPlay() {}, onStop() {},
+  };
+  DL.transport.play(source);
+  for (let i = 0; i <= 23; i++) {
+    context.currentTime = i * 0.05;
+    tick();
+    draw();
+  }
+  assert.deepEqual(steps, [5, 6, 5, 6, 5]);
+  assert.deepEqual(boundaries, [0, 1, 2]);
+  assert.deepEqual(triggers.slice(0, 5).map((s) => Math.round(s * 1000)), [85, 285, 585, 785, 1085]);
+  context.currentTime = 10;
+  tick();
+  context.currentTime = 10.09;
+  draw();
+  assert.equal(steps.at(-1), 5);
+  assert.equal(boundaries.at(-1), 0);
+  DL.transport.stop();
+  source.speed = 0.75;
+  assert.equal(DL.transport.beatSeconds(source, p), 60 / 90);
+  source.externalTempo = 150;
+  assert.equal(DL.transport.beatSeconds(source, p), 60 / 150);
+  source.live = {};
+  assert.deepEqual(DL.transport.range(source, p), { start: 0, end: 16 });
+  assert.equal(M.encode(p), original);
 });
 test('reject unsupported MIDI and short text rows', () => {
   assert.throws(() => DL.io.fromMidi(new ArrayBuffer(6)));
@@ -243,12 +283,22 @@ test('hardware profiles enforce capacity and assign distinct notes to used parts
 test('rhythm scoring matches one tap per note and reports signed errors', () => {
   const { score } = DL.rhythm;
   assert.deepEqual(score([0, 330, 490, 1100], [-18, 370, 1111, 1460]), {
+    matches: [
+      { target: 0, tap: 0, delta: -18 },
+      { target: 1, tap: 1, delta: 40 },
+      { target: 3, tap: 2, delta: 11 },
+    ],
     errors: [-18, 40, 11],
     mean: 23,
     missed: 1,
     extra: 1,
   });
   assert.deepEqual(score([0, 160], [92]).errors, [-68]);
+  assert.deepEqual(score([0, 160], [92]).matches, [{ target: 1, tap: 0, delta: -68 }]);
+  assert.deepEqual(score([0, 300, 800], [-115, 117, 415, 916]).matches, [
+    { target: 0, tap: 0, delta: -115 },
+    { target: 1, tap: 2, delta: 115 },
+  ]);
   assert.equal(score([0, 100], []).missed, 2);
   assert.equal(score([0], [116]).extra, 1);
 });

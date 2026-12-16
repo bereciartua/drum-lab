@@ -148,13 +148,13 @@
           solo: pl.pattern.solo,
         };
       }
-      const key = project.arrange ? project.song[r % project.song.length] : project.active;
+      const key = project.arrange && !pl.loopRange ? project.song[r % project.song.length] : project.active;
       return key === project.active ? pl.pattern : M.fromDef(section(key));
     };
     pl.boundary = (r) => {
       const key = pl.live
         ? pl.live.current
-        : project.arrange
+        : project.arrange && !pl.loopRange
           ? project.song[r % project.song.length]
           : project.active;
       return () => {
@@ -545,7 +545,7 @@
               pl.syncStudio();
             }),
           studio.isFiltered() && flag('Filtered rows', studio.resetView),
-          project.arrange && flag('Sequence · ' + project.song, () => arrange.click()),
+          project.arrange && flag(pl.loopRange ? 'Sequence paused for loop' : 'Sequence · ' + project.song, () => arrange.click()),
           project.active !== 'A' && h('span', null, 'Editing ' + project.active),
         ].filter(Boolean),
       );

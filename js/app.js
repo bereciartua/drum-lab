@@ -257,9 +257,11 @@
 
   function challengeEl(player, ch, key, onPass) {
     const es = !!ch.es;
+    const review = DL.mistakeGuide(player, es);
     let revealed = false,
       hints = 0;
     const hint = () => {
+      review.clear();
       const res = checkChallenge(player, ch.target, es);
       if (res.pass) return show(res);
       const { id, s, w, g } = res.mistakes[0],
@@ -300,6 +302,7 @@
     const result = h('div', { class: 'challenge-result', 'aria-live': 'polite' });
     const show = (res) => {
       result.textContent = '';
+      review.show(res.mistakes);
       if (res.pass) {
         result.append(
           h('p', { class: 'ok' }, h('b', null, es ? '¡Correcto! ' : 'That is it. '), ch.success || ''),
@@ -348,6 +351,7 @@
             class: 'mbtn',
             onclick: () => {
               revealed = true;
+              review.clear();
               player.applyTracks(ch.target);
               result.textContent = '';
               result.append(
@@ -365,6 +369,7 @@
         ),
       ),
       result,
+      review.el,
     );
     player.el.addEventListener('edit', () => {
       box.classList.remove('solved');
@@ -372,6 +377,7 @@
       player.grid.querySelectorAll('.different').forEach((c) => c.classList.remove('different'));
     });
     player.el.addEventListener('resetbeat', () => {
+      review.clear();
       revealed = false;
       hints = 0;
     });

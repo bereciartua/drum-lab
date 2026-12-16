@@ -63,14 +63,43 @@ in two ways. Library beats open with both views visible.
   just that step. With the chart focused, use the left and right arrow keys
   to inspect neighboring steps and Enter to hear one.
 
-Both views follow playback, edits and mutes. For a pattern like the four-bar
-[Amen break](https://bereciartua.github.io/drum-lab/#/beat/amen), stop playback
-and use the bar menu to compare the ending with the first bar.
+Both views follow playback, edits and mutes. To practise the ending of the
+four-bar [Amen break](https://bereciartua.github.io/drum-lab/#/beat/amen),
+stop playback, select **Bar 4** in the chart and press **Loop this bar**.
+Press play to hear that bar repeat. The dimmed steps are outside the loop.
 
 The wheel and chart show the written grid. The chart respects solo, mute
 and per-hit velocity, before probability, repeats and timing changes.
 To see where swing puts the hits across the **whole loop**, open
 **Listen & explore → Circle**. Try **Timing** for a closer look at one beat.
+
+### Slow down and count the rhythm
+
+Open **Loop & speed** below the grid. Switch between **50%**, **75%** and
+**100%** as you play. For a shorter phrase, choose **Step range** and set
+the first and last steps, counting from 1 across the entire pattern. Both
+endpoints play. For example, steps 49–56 repeat the first half of bar 4
+in the Amen break. Choose **Full pattern** to hear all the bars again.
+
+<details>
+  <summary>See bar 4 of the Amen break at 75% speed (102 BPM)</summary>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/loop-dark.png">
+    <img src="docs/img/loop-light.png" alt="The Amen break with bar 4 highlighted and Loop and speed set to 75 percent, leaving the original tempo at 136 BPM" width="100%">
+  </picture>
+</details>
+
+Loop and speed choices are temporary. They leave the saved tempo, shared
+links and exports unchanged. A selected range repeats the active sandbox
+section until you return to **Full pattern**. Performance mode uses its
+own tempo and full sections. Incoming MIDI clock takes precedence over speed.
+
+**Groups** draws brackets above the steps. Try the following examples.
+
+- [Tresillo](https://bereciartua.github.io/drum-lab/#/beat/tresillo) groups eight steps into **3 + 3 + 2**. Tap at the start of each bracket.
+- [Son clave](https://bereciartua.github.io/drum-lab/#/beat/son-clave-32) counts **three strikes** in the first half and **two** in the second. [Seven eighths](https://bereciartua.github.io/drum-lab/#/beat/seven-eight) counts **2 + 2 + 3** pulses.
+- On the [12-step bell pattern](https://bereciartua.github.io/drum-lab/#/beat/bell-12-8), choose **3 against 2**. Follow the top row with one hand and the bottom row with the other.
+- On any editable grid, choose **Hit spacing** for a drum. Each bracket counts steps up to the next hit or the bar line. Change a hit to see the spacing update. Choose **Off** to hide the brackets.
 
 ## Four ways in
 
@@ -86,6 +115,19 @@ To see where swing puts the hits across the **whole loop**, open
 Each lesson is a few paragraphs, a few playable examples and a small "your
 turn" challenge. Use **Hint** for progressively more specific feedback. Showing an answer helps
 you study it. Reset and solve it yourself to record progress. Use **Language / Idioma** to switch the course between English and Spanish. Both versions use the same examples, challenge targets and progress. The rest of the site and some player controls are in English.
+
+Press **Check my beat** to review your attempt on the grid. **+** marks a
+missing hit, **×** marks an extra hit and **↕** means the hit needs a
+different strength. Use the arrows below the feedback to visit each
+mistake, even on another page. Select the instruction to focus that square.
+Correct the beat, then check again to earn credit.
+
+<a href="https://bereciartua.github.io/drum-lab/#/learn/syncopation">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/feedback-dark.png">
+    <img src="docs/img/feedback-light.png" alt="Tresillo exercise with 3 + 3 + 2 brackets, a missing hit at step 4, an extra hit at step 5 and a wrong level at step 15" width="100%">
+  </picture>
+</a>
 
 Choose **How to play** below the grid for a quick guide to playback, drawing, swing and zoom. Select the same button again or press Escape to close the guide.
 
@@ -193,7 +235,21 @@ merges course and practice progress.
 activities, including listening quizzes, drum reconstruction, tap timing,
 a simplified playground, sound design, hardware practice and a final
 project based on your sandbox draft. A daily exercise changes at midnight UTC.
-**Tap it back** plays a snare rhythm for one bar. Repeat it with Space, a touch or a MIDI pad. Timing scores include the latency of your device. **Beat detective** asks for style, tempo and a musical clue. The final project checks the active draft and offers WAV and MIDI export.
+**Beat detective** asks for style, tempo and a musical clue. The final project checks the active draft and offers WAV and MIDI export.
+
+In [Tap it back](https://bereciartua.github.io/drum-lab/#/practice/9), listen to
+one bar of snare, then repeat it with Space, a screen tap or a MIDI pad.
+Compare the target squares with your taps below them. Each row magnifies
+one strike. Left of center is early and right is late. A hit can match
+one target within 115 ms. The chart lists missed notes and marks extra
+taps with ×. Scores include your device’s latency.
+
+<a href="https://bereciartua.github.io/drum-lab/#/practice/9">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/timing-dark.png">
+    <img src="docs/img/timing-light.png" alt="Target and played snare hits with early and late offsets, a missed note on step 9 and an extra tap" width="100%">
+  </picture>
+</a>
 
 ## Playing on hardware
 
@@ -282,7 +338,7 @@ loopback server and isolated browser storage.
 With the local server running, run `node docs/screenshots.cjs` using
 Playwright’s Chromium. For a system installation, use
 `CHROMIUM_PATH=/usr/bin/chromium node docs/screenshots.cjs`. The script
-captures seven views in light and dark mode in `docs/img/`, starting
+captures ten views in light and dark mode in `docs/img/`, starting
 each with fresh browser storage.
 
 ## Under the hood
@@ -305,6 +361,7 @@ libraries. It serves [Inter](fonts/Inter-LICENSE.txt) locally and caches it for 
 | `js/devices.js` | The device layer: FM1 mode (key maps, panel, lesson notes) |
 | `js/player.js` | The playable step grid |
 | `js/visuals.js` | Labeled rhythm wheel, hit stacks and step auditioning |
+| `js/rehearsal.js` | Loop and speed controls, rhythm brackets and exercise feedback |
 | `js/app.js` | Pages, challenges and navigation |
 | `js/timing.js`, `js/io.js` | Shared event timing, MIDI and text import, WAV rendering |
 | `js/catalogue.js`, `js/course.js` | Extra studies, discovery, exercises and language selection |
@@ -312,7 +369,7 @@ libraries. It serves [Inter](fonts/Inter-LICENSE.txt) locally and caches it for 
 | `js/workspace.js`, `js/studio.js` | History, projects, arrangement, editing, mixer and performance |
 | `js/practice.js`, `js/hardware.js` | Practice, worksheets, device guides and Web MIDI |
 | `js/es.js`, `js/sound.js` | Spanish lessons and bilingual sound labs |
-| `js/notation.js`, `js/rhythm.js` | Drum staff, rhythm scoring, listening and hardware exercises |
+| `js/notation.js`, `js/rhythm.js` | Drum staff, tap scoring and timing charts, listening and hardware exercises |
 | `js/profiles.js`, `js/performance.js` | Device layouts, song builder and live controls |
 | `sw.js`, `manifest.webmanifest` | Offline cache and installation |
 | `docs/screenshots.cjs` | Captures README screenshots with Playwright |

@@ -247,7 +247,7 @@
           caption: 'The same kick moved one step early, to the "a of 2". Beat 3 is now empty and the whole bar tilts forward.',
         }),
         BEAT({ name: 'Program the tresillo', bpm: 100, kit: 'electro', tracks: { rim: '', kick: FOUR_FLOOR } }, {
-          opts: { stepNumbers: true },
+          opts: { stepNumbers: true, grouping: 'tresillo' },
           challenge: {
             goal: 'Program the tresillo on the <b>rim</b>, twice across the bar. Start on step 1 and count gaps of 3, 3 and 2 steps, then do the same again from step 9.',
             target: { rim: 'x..x ..x. x..x ..x.' },

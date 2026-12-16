@@ -1,11 +1,13 @@
 # Drum Lab feature and verification checklist
 
-For the full app, including installation, offline caching and Web MIDI, use HTTPS or serve the folder locally with `python3 -m http.server 4173` and open [Drum Lab on localhost](http://localhost:4173/). The app has no runtime dependencies, accounts, telemetry or server-side storage.
+For the full app, including installation, offline caching and Web MIDI, use HTTPS or serve the folder locally with `python3 -m http.server 4173 --bind 127.0.0.1` and open [Drum Lab locally](http://127.0.0.1:4173/). The app has no runtime dependencies, accounts, telemetry or server-side storage.
 
 ## Learn and listen
 
 | Feature | Where to try it | How to check it |
 | --- | --- | --- |
+| Home demo and visual guide | Home → beat name, About → How to read the wheel | Change the pattern during playback. Follow the wheel clockwise from beat 1, then try the rock example and mute the closed hat. Check the GitHub links in the header, About and footer. |
+| Rhythm wheel and hit chart | Library → Amen break → Visuals | Stop and select a bar. Edit a step, mute a row or solo a drum. Check that its ring and the stacked hits update. Focus a column, then use the arrow keys and Enter to hear a step. The chart shows programmed hits before timing, probability and repeats. |
 | English and Spanish course | Learn → Language / Idioma | Switch languages on a lesson. Both versions share the same grids, exercises and progress. The rest of the site and some shared controls are in English. |
 | Guided learning | Learn → any of 23 lessons | Ask for a hint three times to narrow a mistake from half a bar to one step. Check missing notes, extra hits and dynamics. Revealing the answer requires a reset and independent solution for credit. |
 | Sound design | Learn → Part 4 | Sweep the kick pitch, change snare tone versus noise, interrupt a sustained hat, shorten decay and hear a kick mask a bass line. Each lab has a playable challenge. |
@@ -20,6 +22,7 @@ For the full app, including installation, offline caching and Web MIDI, use HTTP
 
 | Feature | Where to try it | How to check it |
 | --- | --- | --- |
+| Card previews | Library → play a card | Watch the cursor move through every bar. Stop to clear the cursor, then select the miniature grid to open the beat. |
 | Search and filtering | Library → Filters | Combine text, genre, tempo, difficulty, instrument count, grid and feel. Feel includes straight, swung, half-time, four-on-the-floor, syncopated kick and FM1 compatibility. |
 | Musical connections | Library → Rhythm family tree and Related beats | Follow shared rhythmic ideas, read the historical listening prompts and compare the named changes on compatible grids. The Amen, Funky Drummer, Impeach and Heavy stomp pages point to moments in recordings. |
 | Twenty additional studies | Library → More rhythms | Try jazz ride, second line, blues, gospel, punk, hardcore, double bass, ska, dancehall, amapiano, Brazilian funk, footwork, jungle, acid house, industrial, 5/4, 7/4, 7/8, Tintal and Dadra. These are teaching arrangements. |
@@ -57,7 +60,8 @@ For the full app, including installation, offline caching and Web MIDI, use HTTP
 ### Automated checks
 
 - `node tests/core.test.cjs` checks definitions, links, timing, sequencer effects, MIDI events and round trips, meter, hardware limits, scheduler recovery, translation structure and rhythm scoring.
-- `node tests/browser.cjs` uses Playwright and Chromium. It checks startup over localhost, 98 pages at 320, 390 and 1280 pixels, the first-beat walkthrough, single-hit editing, tool navigation, interactive exercises, Spanish grading, comparisons, recovery, offline reload, print content, audio rendering, MIDI simulation, device guides, stage switching and final project export.
+- `node tests/browser.cjs` uses Playwright and Chromium. It checks startup over localhost, 99 pages at 320, 390 and 1280 pixels, the first-beat walkthrough, single-hit editing, tool navigation, interactive exercises, Spanish grading, comparisons, recovery, offline reload, print content, audio rendering, MIDI simulation, device guides, stage switching and final project export.
+- The browser suite compares wheel segments and hit stacks against every bar of all 58 library patterns. It also exercises playback, keyboard navigation, editing, mute, solo, library cursors, blind comparisons and offline loading of the visuals and font.
 - `git diff --check` checks tracked changes for whitespace errors.
 
 Direct `file://` startup is optional in the suite with `DRUM_TEST_FILE=1`. The managed Chromium environment blocked local file navigation, so the verified path uses localhost.

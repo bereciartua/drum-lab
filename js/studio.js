@@ -180,6 +180,7 @@
     pl.el.addEventListener('dispose', () => document.removeEventListener('keydown', playKey));
     function refresh() {
       visible();
+      pl.visuals.render();
       pl.updateFlags?.();
       mixerTrack.value = target;
       const p = pl.pattern,

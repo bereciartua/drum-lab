@@ -9,6 +9,7 @@
   <meta name="description" content="An interactive guide to how drum beats are built: lessons, classic patterns and a step-sequencer sandbox.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e2024'/%3E%3Crect x='5' y='12' width='5' height='8' rx='1.5' fill='%23e8504a'/%3E%3Crect x='11' y='12' width='5' height='8' rx='1.5' fill='%23f28c28'/%3E%3Crect x='17' y='12' width='5' height='8' rx='1.5' fill='%23f4c531'/%3E%3Crect x='23' y='12' width='5' height='8' rx='1.5' fill='%23f1ecdd'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
@@ -23,8 +24,13 @@
         <a href="#/library" data-nav="library">Library</a>
         <a href="#/practice" data-nav="practice">Practice</a>
         <a href="#/sandbox" data-nav="sandbox">Sandbox</a>
+        <a href="#/about" data-nav="about">About</a>
       </nav>
       <select id="machine" aria-label="Hardware profile" title="Choose a drum machine for step-by-step instructions. No device required."><option value="generic">Hardware</option></select>
+      <a class="github" href="https://github.com/bereciartua/drum-lab" aria-label="Drum Lab on GitHub" title="Drum Lab on GitHub" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 .297a12 12 0 0 0-3.79 23.39c.6.113.82-.258.82-.577v-2.234c-3.338.725-4.042-1.416-4.042-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.73.083-.73 1.205.085 1.838 1.237 1.838 1.237 1.07 1.834 2.807 1.304 3.492.998.108-.775.418-1.304.762-1.604-2.665-.305-5.467-1.333-5.467-5.933 0-1.31.469-2.381 1.237-3.221-.124-.304-.536-1.525.117-3.177 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.552 3.296-1.23 3.296-1.23.655 1.652.243 2.873.12 3.177.77.84 1.236 1.91 1.236 3.221 0 4.61-2.807 5.625-5.48 5.92.43.372.814 1.103.814 2.223v3.296c0 .322.216.694.825.576A12 12 0 0 0 12 .297Z"/></svg>
+        <span>GitHub</span>
+      </a>
     </div>
   </header>
 
@@ -32,7 +38,9 @@
 
   <footer class="site-foot">
     <div class="wrap">
-      <p>All sounds are synthesized in your browser. Nothing is uploaded, and your progress and saved beats stay on this computer.</p>
+      <p>Your browser makes the sounds and stores your beats and lesson progress locally.</p>
+      <a href="#/about">About Drum Lab</a>
+      <a href="https://github.com/bereciartua/drum-lab" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -47,6 +55,7 @@
   <script src="js/patterns.js"></script>
   <script src="js/lessons.js"></script>
   <script src="js/devices.js"></script>
+  <script src="js/visuals.js"></script>
   <script src="js/player.js"></script>
   <script src="js/io.js"></script>
   <script src="js/catalogue.js"></script>

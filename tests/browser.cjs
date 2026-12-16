@@ -11,10 +11,11 @@ const server = http.createServer((req, res) => {
     '.html': 'text/html',
     '.png': 'image/png',
     '.css': 'text/css',
+    '.woff2': 'font/woff2',
     '.webmanifest': 'application/manifest+json',
   };
   const type = types[path.extname(file)];
-  if (!type || !/^(js\/|css\/)?[\w.-]+$/.test(file)) {
+  if (!type || !/^(js\/|css\/|fonts\/)?[\w.-]+$/.test(file)) {
     res.writeHead(404);
     res.end();
     return;
@@ -59,6 +60,57 @@ async function test(browser) {
   };
   const cell = (id, s) => loc('[data-t="' + id + '"][data-s="' + s + '"]');
   const storage = (key) => page.evaluate((k) => DL.store.get(k, null), key);
+  await go('');
+  assert.equal(await loc('.github').getAttribute('href'), 'https://github.com/bereciartua/drum-lab');
+  await btn('Visuals').click();
+  const choices = page.getByLabel('Choose a beat');
+  assert.equal(await choices.locator('option').count(), 58);
+  // Compare every ring and stack with its source, including odd meters and multi-bar studies.
+  const mismatches = await choices.evaluate((select) => {
+    const failures = [];
+    for (const def of DL.PATTERNS) {
+      select.value = def.id;
+      select.dispatchEvent(new Event('change'));
+      const p = DL.model.fromDef(def);
+      const n = p.spb * p.beats;
+      const bars = document.querySelector('.hit-heading select');
+      for (let bar = 0; bar < p.bars; bar++) {
+        bars.value = bar;
+        bars.dispatchEvent(new Event('change'));
+        const columns = document.querySelectorAll('.hit-step');
+        const tracks = Object.entries(p.tracks);
+        const wrongRing = tracks.some(([id, hits]) => {
+          const cells = document.querySelectorAll('[data-ring="' + id + '"] .slice');
+          return cells.length !== n || [...cells].some((cell, i) => !cell.classList.contains('l' + hits[bar * n + i]));
+        });
+        const wrongStack = columns.length !== n || [...columns].some((column, i) =>
+          column.querySelectorAll('i').length !== tracks.filter(([, hits]) => hits[bar * n + i]).length);
+        if (wrongRing || wrongStack) failures.push([def.id, bar]);
+      }
+    }
+    return failures;
+  });
+  assert.deepEqual(mismatches, []);
+  await btn('Play rhythm wheel').click();
+  await choices.selectOption('amen');
+  await page.waitForSelector('.playhead[visibility=visible]');
+  assert(await page.getByLabel('Bar to visualize').isDisabled());
+  await btn('Stop rhythm wheel').click();
+  await page.getByLabel('Bar to visualize').selectOption('3');
+  await loc('.hit-step').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.match(await loc('.hit-detail .selected').textContent(), /^Step 2/);
+  await go('about');
+  await loc('[data-mute=chh]').click();
+  assert.equal(await page.locator('[data-ring=chh].muted').count(), 1);
+  assert.equal(await loc('.hit-step').getAttribute('aria-label'), 'Step 1, Kick');
+  await cell('kick', 0).click();
+  assert.equal(await loc('.hit-step').getAttribute('aria-label'), 'Step 1, Rest');
+  await btn('Listen & explore').click();
+  await page.getByLabel('Solo drum').selectOption('snare');
+  assert.equal(await page.locator('.wheel-ring:not(.muted)').count(), 1);
+  console.log('Library wheels and hit charts, playback, keyboard, editing, mute and solo passed');
   await page.setViewportSize({ width: 375, height: 812 });
   await go('sandbox');
   assert.equal(await page.locator('.tool-link:visible').count(), 6);
@@ -206,6 +258,7 @@ async function test(browser) {
   await loc('[aria-label="Compare with"]').selectOption('house');
   await loc('[aria-label="Morph A → B (%)"]').press('ArrowRight');
   await btn('Blind test').click();
+  assert.equal(await loc('.visuals').isVisible(), false);
   await btn('A').click();
   await loc('.play').click();
   await go('library');
@@ -216,6 +269,10 @@ async function test(browser) {
   assert.equal(await btn('Filters (1)').isVisible(), true);
   await btn('Clear all').click();
   assert.equal(await page.locator('.beat-card').count(), 58);
+  await loc('.card-play').click();
+  await page.waitForSelector('.mini-cursor.now');
+  await loc('.card-play').click();
+  assert.equal(await page.locator('.mini-cursor.now').count(), 0);
   console.log('Challenge, skip link, assembly, comparison and search passed');
   await go('sandbox');
   await page.evaluate(() => {
@@ -299,6 +356,9 @@ async function test(browser) {
   await page.context().setOffline(true);
   await page.reload();
   await page.waitForSelector('.player');
+  await btn('Visuals').click();
+  await page.waitForSelector('.rhythm-wheel svg');
+  assert(await page.evaluate(async () => (await document.fonts.load('16px Inter')).length > 0));
   await page.context().setOffline(false);
   console.log('Storage failure and offline reload passed');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -331,6 +391,9 @@ async function test(browser) {
   await page.setViewportSize({ width: 1280, height: 880 });
   await go('learn/kick-sweep');
   await loc('[aria-label="Language / Idioma"]').selectOption('es');
+  await btn('Gráficos').click();
+  assert.match(await loc('.hit-heading').textContent(), /Golpes por paso/);
+  assert.match(await loc('.wheel-label').textContent(), /Bombo/);
   await loc('[aria-label="Barrido (ms)"]').press('ArrowRight');
   await btn('Pista').click();
   assert.match(await loc('.challenge-result').textContent(), /compás/);
@@ -475,6 +538,7 @@ async function test(browser) {
     '',
     'library',
     'sandbox',
+    'about',
     ...DL.LESSONS.map((l) => 'learn/' + l.id),
     ...DL.PATTERNS.map((d) => 'beat/' + d.id),
     ...Array.from({ length: 14 }, (_, i) => 'practice/' + i),
@@ -492,6 +556,10 @@ async function test(browser) {
           });
         if (!document.querySelector('main h1') || document.documentElement.scrollWidth > innerWidth)
           failures.push([path, document.documentElement.scrollWidth]);
+        for (const label of document.querySelectorAll('.ctl-name, .ctl output')) {
+          if (label.clientHeight > parseFloat(getComputedStyle(label).lineHeight) + 1)
+            failures.push([path, 'wrapped control', label.textContent]);
+        }
         if (
           path.startsWith('beat/') &&
           !['How to play', 'Build this beat', 'Compare'].every((text) =>

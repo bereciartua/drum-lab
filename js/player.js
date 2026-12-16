@@ -41,6 +41,8 @@
         reset: true,
         sandboxLink: false,
         deviceOpen: false, // start with the device panel unfolded
+        heroWheel: false, // show the wheel beside the home page introduction
+        visualsOpen: false,
         onChange: null,
       },
       opts || {},
@@ -118,6 +120,7 @@
       this.swingOut,
     );
 
+    [this.bpmIn, this.swingIn].forEach((input) => input.addEventListener('input', () => this.fillRanges()));
     const ctls = h(
       'div',
       { class: 'player-ctls' },
@@ -140,6 +143,7 @@
     }
 
     this.grid = h('div', { class: 'grid' });
+    this.visuals = new DL.Visuals(this);
     this.el.append(
       h(
         'div',
@@ -147,7 +151,9 @@
         this.playBtn,
         h('div', { class: 'player-title' }, this.nameEl, this.metaEl),
         ctls,
+        this.visuals.toggle,
       ),
+      this.visuals.panel,
       h('div', { class: 'grid-scroll' }, this.grid),
     );
 
@@ -177,7 +183,7 @@
       );
       const right = h('div', { class: 'tools-right' });
       if (o.reset)
-        right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, 'Reset'));
+        right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, DL.icon('reset'), 'Reset'));
       if (o.sandboxLink) {
         right.append(
           h(
@@ -190,6 +196,7 @@
               },
             },
             'Open in sandbox',
+            DL.icon('arrow'),
           ),
         );
       }
@@ -236,6 +243,13 @@
     });
   };
 
+  Player.prototype.fillRanges = function () {
+    [this.bpmIn, this.swingIn].forEach((input) => {
+      const fill = (input.value - input.min) / (input.max - input.min);
+      input.style.setProperty('--fill', (fill * 100) + '%');
+    });
+  };
+
   // Refresh the controls from the pattern (after loading or resizing).
   Player.prototype.sync = function () {
     const p = this.pattern;
@@ -251,6 +265,7 @@
     this.bpmIn.value = p.bpm;
     this.bpmOut.textContent = p.bpm;
     this.swingIn.value = p.swing;
+    this.fillRanges();
     this.swingOut.textContent = p.swing + '%';
     const canSwing = p.spb === 4 || p.spb === 8;
     this.swingIn.disabled = !canSwing;
@@ -298,6 +313,7 @@
     }
     this.nowStep = -1;
     this.refreshView?.();
+    this.visuals.render();
   };
 
   Player.prototype.rowEl = function (kind, tag, start, end) {
@@ -521,17 +537,20 @@
     this.playBtn.classList.add('playing');
     this.playBtn.setAttribute('aria-label', this.opts.es ? 'Parar' : 'Stop');
     this.el.classList.add('is-playing');
+    this.visuals.setPlaying(true);
   };
   Player.prototype.onStop = function () {
     this.playBtn.classList.remove('playing');
     this.playBtn.setAttribute('aria-label', this.opts.es ? 'Reproducir' : 'Play');
     this.el.classList.remove('is-playing');
+    this.visuals.setPlaying(false);
   };
-  Player.prototype.onStep = function (s) {
+  Player.prototype.onStep = function (s, playingPattern) {
     const prev = this.cols[this.nowStep];
     if (prev) prev.forEach((el) => el.classList.remove('now'));
     this.nowStep = s;
     this.updateVisual?.(s);
+    this.visuals.showStep(s, playingPattern);
     const cur = this.cols[s];
     if (cur) cur.forEach((el) => el.classList.add('now'));
   };

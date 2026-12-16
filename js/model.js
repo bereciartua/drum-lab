@@ -279,6 +279,18 @@
 
   DL.model = { parse, total, fit, fromDef, toDef, toText, encode, decode, read, resize, validate, LEVEL_GAIN };
 
+  const icons = {
+    arrow: 'M4 12h16m-7-7 7 7-7 7',
+    external: 'M5 19 19 5M6 5h13v13',
+    grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    bars: 'M3 10v4m4.5-9v14M12 2v20m4.5-15v10m4.5-8v6',
+    reset: 'M3 11a9 9 0 1 1 2.5 7M3 4v7h7',
+    down: 'm6 9 6 6 6-6',
+  };
+  DL.icon = (name) => DL.h('span', { class: 'icon', 'aria-hidden': 'true',
+    html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + icons[name] + '"/></svg>',
+  });
+
   // Tiny DOM builder: h('div', {class: 'x', onclick: fn}, child, 'text')
   DL.h = function (tag, attrs) {
     const el = document.createElement(tag);

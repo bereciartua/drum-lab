@@ -136,6 +136,7 @@
       ? null
       : select('Solo drum', [['', 'All drums'], ...DL.INSTRUMENTS.map((i) => [i.id, i.name])], '', (v) => {
           pl.pattern.solo = v;
+          pl.visuals.render();
           for (const r of pl.grid.querySelectorAll('.track'))
             r.classList.toggle('quiet', !!v && r.firstChild.dataset.mute !== v);
         });

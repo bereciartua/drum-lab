@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e2024">
   <title>Drum Lab</title>
   <meta name="description" content="An interactive guide to how drum beats are built: lessons, classic patterns and a step-sequencer sandbox.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e2024'/%3E%3Crect x='5' y='12' width='5' height='8' rx='1.5' fill='%23e8504a'/%3E%3Crect x='11' y='12' width='5' height='8' rx='1.5' fill='%23f28c28'/%3E%3Crect x='17' y='12' width='5' height='8' rx='1.5' fill='%23f4c531'/%3E%3Crect x='23' y='12' width='5' height='8' rx='1.5' fill='%23f1ecdd'/%3E%3C/svg%3E">
@@ -19,12 +21,10 @@
       <nav class="nav" aria-label="Main">
         <a href="#/learn" data-nav="learn">Learn</a>
         <a href="#/library" data-nav="library">Library</a>
+        <a href="#/practice" data-nav="practice">Practice</a>
         <a href="#/sandbox" data-nav="sandbox">Sandbox</a>
       </nav>
-      <button type="button" id="device-toggle" class="device-toggle" aria-pressed="false" aria-label="FM1 mode"
-        title="Show how to do everything on the M-VAVE FM1 with the Sloop firmware">
-        <span class="device-toggle-dot" aria-hidden="true"></span>FM1<span class="sr"> mode</span>
-      </button>
+      <select id="machine" aria-label="Hardware profile" title="Choose a drum machine for step-by-step instructions. No device required."><option value="generic">Hardware</option></select>
     </div>
   </header>
 
@@ -41,12 +41,29 @@
 
   <script src="js/model.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/timing.js"></script>
   <script src="js/transport.js"></script>
   <script src="js/midi.js"></script>
   <script src="js/patterns.js"></script>
   <script src="js/lessons.js"></script>
   <script src="js/devices.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/io.js"></script>
+  <script src="js/catalogue.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/guide.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/practice.js"></script>
+  <script src="js/workspace.js"></script>
+  <script src="js/studio.js"></script>
+  <script src="js/hardware.js"></script>
+  <script src="js/course.js"></script>
+  <script src="js/es.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/profiles.js"></script>
+  <script src="js/notation.js"></script>
+  <script src="js/performance.js"></script>
+  <script src="js/rhythm.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

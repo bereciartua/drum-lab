@@ -33,6 +33,7 @@
   function Player(def, opts) {
     this.opts = Object.assign(
       {
+        es: false,
         editable: true,
         kitSelect: false,
         allTracks: false,
@@ -42,7 +43,7 @@
         deviceOpen: false, // start with the device panel unfolded
         onChange: null,
       },
-      opts || {}
+      opts || {},
     );
     this.def = def;
     this.pattern = M.fromDef(def);
@@ -62,6 +63,7 @@
     };
     window.addEventListener('pointerup', this._up);
     this.build();
+    DL.enhance(this);
   }
 
   Player.prototype.trackIds = function () {
@@ -73,7 +75,10 @@
     const o = this.opts;
 
     this.playBtn = h('button', {
-      class: 'play', type: 'button', 'aria-label': 'Play', html: ICON,
+      class: 'play',
+      type: 'button',
+      'aria-label': o.es ? 'Reproducir' : 'Play',
+      html: ICON,
       onclick: () => DL.transport.toggle(this),
     });
     this.nameEl = h('strong', { class: 'player-name' });
@@ -81,7 +86,11 @@
 
     this.bpmOut = h('output');
     this.bpmIn = h('input', {
-      type: 'range', min: 40, max: 220, step: 1, 'aria-label': 'Tempo in beats per minute',
+      type: 'range',
+      min: 40,
+      max: 220,
+      step: 1,
+      'aria-label': 'Tempo in beats per minute',
       oninput: (e) => {
         this.pattern.bpm = +e.target.value;
         this.bpmOut.textContent = this.pattern.bpm;
@@ -90,55 +99,99 @@
     });
     this.swingOut = h('output');
     this.swingIn = h('input', {
-      type: 'range', min: 50, max: 75, step: 1, 'aria-label': 'Swing amount',
+      type: 'range',
+      min: 50,
+      max: 75,
+      step: 1,
+      'aria-label': 'Swing amount',
       oninput: (e) => {
         this.pattern.swing = +e.target.value;
         this.swingOut.textContent = this.pattern.swing + '%';
         this.changed();
       },
     });
-    this.swingCtl = h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Swing'), this.swingIn, this.swingOut);
+    this.swingCtl = h(
+      'label',
+      { class: 'ctl' },
+      h('span', { class: 'ctl-name' }, 'Swing'),
+      this.swingIn,
+      this.swingOut,
+    );
 
-    const ctls = h('div', { class: 'player-ctls' },
+    const ctls = h(
+      'div',
+      { class: 'player-ctls' },
       h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Tempo'), this.bpmIn, this.bpmOut),
-      this.swingCtl
+      this.swingCtl,
     );
     if (o.kitSelect) {
-      this.kitIn = h('select', {
-        'aria-label': 'Drum kit',
-        onchange: (e) => {
-          this.pattern.kit = e.target.value;
-          this.changed();
+      this.kitIn = h(
+        'select',
+        {
+          'aria-label': 'Drum kit',
+          onchange: (e) => {
+            this.pattern.kit = e.target.value;
+            this.changed();
+          },
         },
-      }, Object.keys(DL.KITS).map((id) => h('option', { value: id }, DL.KITS[id].name)));
+        Object.keys(DL.KITS).map((id) => h('option', { value: id }, DL.KITS[id].name)),
+      );
       ctls.append(h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Kit'), this.kitIn));
     }
 
     this.grid = h('div', { class: 'grid' });
     this.el.append(
-      h('div', { class: 'player-bar' }, this.playBtn, h('div', { class: 'player-title' }, this.nameEl, this.metaEl), ctls),
-      h('div', { class: 'grid-scroll' }, this.grid)
+      h(
+        'div',
+        { class: 'player-bar' },
+        this.playBtn,
+        h('div', { class: 'player-title' }, this.nameEl, this.metaEl),
+        ctls,
+      ),
+      h('div', { class: 'grid-scroll' }, this.grid),
     );
 
     if (o.editable) {
       this.paintBtns = PAINTS.map((pt) =>
-        h('button', {
-          type: 'button', class: 'seg-btn', 'aria-pressed': pt.lv === this.paint ? 'true' : 'false',
-          onclick: () => this.setPaint(pt.lv),
-        }, h('span', { class: 'swatch l' + pt.lv }), pt.name)
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'seg-btn',
+            'aria-pressed': pt.lv === this.paint ? 'true' : 'false',
+            onclick: () => this.setPaint(pt.lv),
+          },
+          h('span', { class: 'swatch l' + pt.lv, 'aria-hidden': 'true' }),
+          pt.name,
+        ),
       );
-      const tools = h('div', { class: 'player-tools' },
-        h('div', { class: 'seg', role: 'group', 'aria-label': 'Hit level to draw' }, h('span', { class: 'seg-label' }, 'Draw'), this.paintBtns)
+      const tools = h(
+        'div',
+        { class: 'player-tools' },
+        h(
+          'div',
+          { class: 'seg', role: 'group', 'aria-label': 'Hit level to draw' },
+          h('span', { class: 'seg-label' }, 'Draw'),
+          this.paintBtns,
+        ),
       );
       const right = h('div', { class: 'tools-right' });
-      if (o.reset) right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, 'Reset'));
+      if (o.reset)
+        right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, 'Reset'));
       if (o.sandboxLink) {
-        right.append(h('button', {
-          type: 'button', class: 'mbtn',
-          onclick: () => {
-            location.hash = '#/sandbox/' + M.encode(this.pattern);
-          },
-        }, 'Open in sandbox'));
+        right.append(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'mbtn',
+              onclick: () => {
+                location.hash = '#/sandbox/' + M.encode(this.pattern);
+              },
+            },
+            'Open in sandbox',
+          ),
+        );
       }
       tools.append(right);
       this.el.append(tools);
@@ -164,7 +217,13 @@
   Player.prototype.renderDevice = function () {
     const dev = DL.device.current;
     this.devEl.hidden = !dev;
-    if (dev) dev.renderPanel(this.devEl, this.pattern);
+    this.devEl.classList.remove('recalling');
+    if (this.guidedSource && DL.transport.isPlaying(this.guidedSource)) DL.transport.stop();
+    if (dev) {
+      dev.renderPanel(this.devEl, this.pattern, this);
+      const body = this.devEl.querySelector('.dv-body');
+      if (body?.querySelector('.dv-lane')) body.querySelector('.dv-setup').after(DL.hardware.guide(this));
+    }
   };
 
   // Redraw the device panel once, however many squares one action changed.
@@ -181,11 +240,13 @@
   Player.prototype.sync = function () {
     const p = this.pattern;
     const n = M.total(p);
-    this.nameEl.textContent = p.name;
+    if (this.nameEl.tagName === 'INPUT') this.nameEl.value = p.name;
+    else this.nameEl.textContent = p.name;
     let meta = n + ' steps';
     if (p.bars > 1) meta += ', ' + p.bars + ' bars';
     if (p.spb === 3 || p.spb === 6) meta += ', triplet grid';
     if (p.beats !== 4) meta += ', ' + p.beats + ' beats per bar';
+    if (p.unit === 8) meta += ', ' + p.beats + '/8 · BPM counts eighths';
     this.metaEl.textContent = meta;
     this.bpmIn.value = p.bpm;
     this.bpmOut.textContent = p.bpm;
@@ -194,7 +255,7 @@
     const canSwing = p.spb === 4 || p.spb === 8;
     this.swingIn.disabled = !canSwing;
     this.swingCtl.classList.toggle('disabled', !canSwing);
-    this.swingCtl.title = canSwing ? '' : 'Triplet grids are already shuffled, so swing does not apply.';
+    this.swingCtl.title = canSwing ? '' : 'Swing applies to sixteenth and 32nd grids.';
     if (this.kitIn) this.kitIn.value = p.kit;
   };
 
@@ -221,13 +282,22 @@
       const line = h('div', { class: 'line' });
       const firstBar = Math.floor(start / barLen) + 1;
       const lastBar = Math.floor((end - 1) / barLen) + 1;
-      const tag = p.bars > 1 ? (firstBar === lastBar ? 'Bar ' + firstBar : 'Bars ' + firstBar + '-' + lastBar) : 'Count';
-      line.append(this.rowEl('count', tag, start, end));
-      if (this.opts.stepNumbers) line.append(this.rowEl('steps', 'Step', start, end));
+      const tag =
+        p.bars > 1 ? (firstBar === lastBar ? 'Bar ' + firstBar : 'Bars ' + firstBar + '-' + lastBar) : 'Count';
+      line.append(
+        this.rowEl(
+          'count',
+          this.opts.es ? tag.replace('Count', 'Cuenta').replace('Bars', 'Compases').replace('Bar', 'Compás') : tag,
+          start,
+          end,
+        ),
+      );
+      if (this.opts.stepNumbers) line.append(this.rowEl('steps', this.opts.es ? 'Paso' : 'Step', start, end));
       ids.forEach((id) => line.append(this.rowEl(id, null, start, end)));
       this.grid.append(line);
     }
     this.nowStep = -1;
+    this.refreshView?.();
   };
 
   Player.prototype.rowEl = function (kind, tag, start, end) {
@@ -238,11 +308,21 @@
     if (isTrack) {
       const inst = DL.INST[kind];
       if (p.mutes[kind]) row.classList.add('muted');
-      row.append(h('button', {
-        type: 'button', class: 'label', 'data-mute': kind,
-        'aria-pressed': p.mutes[kind] ? 'true' : 'false',
-        title: 'Mute or unmute ' + inst.name.toLowerCase(),
-      }, h('span', { class: 'label-name' }, inst.name), h('span', { class: 'label-short', 'aria-hidden': 'true' }, inst.short)));
+      row.append(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'label',
+            'data-mute': kind,
+            'aria-pressed': p.mutes[kind] ? 'true' : 'false',
+            'aria-label': this.opts.es ? 'Silenciar ' + DL.es.drums[kind] : 'Mute ' + inst.name,
+            title: 'Mute or unmute ' + inst.name.toLowerCase(),
+          },
+          h('span', { class: 'label-name' }, this.opts.es ? DL.es.drums[kind] : inst.name),
+          h('span', { class: 'label-short', 'aria-hidden': 'true' }, inst.short),
+        ),
+      );
       this.cellMap[kind] = this.cellMap[kind] || [];
     } else {
       row.append(h('div', { class: 'label guide-label' }, tag));
@@ -268,7 +348,10 @@
       } else {
         const lv = p.tracks[kind][s] || 0;
         el = h('button', {
-          type: 'button', class: 'cell l' + lv, 'data-t': kind, 'data-s': s,
+          type: 'button',
+          class: 'cell l' + lv,
+          'data-t': kind,
+          'data-s': s,
           tabindex: s === 0 ? '0' : '-1',
           disabled: !this.opts.editable,
           'aria-label': this.cellLabel(kind, s, lv),
@@ -286,8 +369,30 @@
     const p = this.pattern;
     const inBar = s % (p.spb * p.beats);
     const beat = Math.floor(inBar / p.spb) + 1;
+    if (this.opts.es)
+      return (
+        DL.es.drums[id] +
+        ', compás ' +
+        (Math.floor(s / (p.beats * p.spb)) + 1) +
+        ', paso ' +
+        (inBar + 1) +
+        ', tiempo ' +
+        beat +
+        ', ' +
+        ['silencio', 'fantasma', 'normal', 'acento'][lv]
+      );
     const pos = (POSITION_NAMES[p.spb] || [])[inBar % p.spb] || '';
-    return DL.INST[id].name + ', step ' + (inBar + 1) + ' (beat ' + beat + pos + '): ' + LEVEL_NAMES[lv];
+    return (
+      DL.INST[id].name +
+      (p.bars > 1 ? ', bar ' + (Math.floor(s / (p.beats * p.spb)) + 1) : '') +
+      ', step ' +
+      (inBar + 1) +
+      ' (beat ' +
+      beat +
+      pos +
+      '): ' +
+      LEVEL_NAMES[lv]
+    );
   };
 
   Player.prototype.bindEditing = function () {
@@ -301,7 +406,8 @@
       if (e.pointerType !== 'mouse' || e.button !== 0) return; // touch and pen use click
       const c = e.target.closest('.cell');
       if (!c) return;
-      const id = c.dataset.t, s = +c.dataset.s;
+      const id = c.dataset.t,
+        s = +c.dataset.s;
       const v = nextLevel(this.pattern.tracks[id][s]);
       this.drag = { v };
       this.skipClick = true;
@@ -319,7 +425,8 @@
         this.skipClick = false;
         return;
       }
-      const id = c.dataset.t, s = +c.dataset.s;
+      const id = c.dataset.t,
+        s = +c.dataset.s;
       this.setStep(id, s, nextLevel(this.pattern.tracks[id][s]), true);
     });
     // Arrow keys move between squares.
@@ -331,11 +438,15 @@
       if (!dx && !dy) return;
       e.preventDefault();
       const n = M.total(this.pattern);
-      const ti = this.trackOrder.indexOf(c.dataset.t) + dy;
+      const order = this.trackOrder.filter((id) => !this.cellMap[id][0].closest('.track').hidden);
+      const ti = order.indexOf(c.dataset.t) + dy;
       const s = (+c.dataset.s + dx + n) % n;
-      const id = this.trackOrder[Math.max(0, Math.min(this.trackOrder.length - 1, ti))];
-      const target = this.cellMap[id][s];
-      if (target) target.focus();
+      const id = order[Math.max(0, Math.min(order.length - 1, ti))];
+      const target = this.cellMap[id]?.[s];
+      if (target) {
+        this.showStep?.(s);
+        target.focus();
+      }
     });
   };
 
@@ -343,12 +454,14 @@
     const a = this.pattern.tracks[id];
     if (!a || a[s] === v) return;
     a[s] = v;
+    delete this.pattern.hits[id + ':' + s];
     const el = this.cellMap[id] && this.cellMap[id][s];
     if (el) {
       el.className = 'cell l' + v + (s === this.nowStep ? ' now' : '');
       el.setAttribute('aria-label', this.cellLabel(id, s, v));
     }
-    if (audition && v && !DL.transport.isPlaying(this)) DL.audio.audition(id, v, this.pattern.kit);
+    if (audition && v && !DL.transport.isPlaying(this))
+      DL.audio.audition(id, v, this.pattern.kit, this.pattern.mix[id]);
     this.changed();
   };
 
@@ -360,6 +473,7 @@
   Player.prototype.toggleMute = function (id) {
     const p = this.pattern;
     p.mutes[id] = !p.mutes[id];
+    this.el.dispatchEvent(new CustomEvent('mutechange', { detail: id }));
     this.grid.querySelectorAll('.label[data-mute="' + id + '"]').forEach((b) => {
       b.setAttribute('aria-pressed', p.mutes[id] ? 'true' : 'false');
       b.parentNode.classList.toggle('muted', !!p.mutes[id]);
@@ -368,6 +482,7 @@
 
   Player.prototype.changed = function () {
     this.queueDevice();
+    this.el.dispatchEvent(new Event('edit'));
     if (this.opts.onChange) this.opts.onChange(this.pattern);
   };
 
@@ -392,6 +507,7 @@
   };
 
   Player.prototype.reset = function () {
+    this.el.dispatchEvent(new Event('resetbeat'));
     const mutes = this.pattern.mutes;
     this.pattern = M.fromDef(this.def);
     this.pattern.mutes = mutes;
@@ -403,18 +519,19 @@
   /* --- called by the transport --- */
   Player.prototype.onPlay = function () {
     this.playBtn.classList.add('playing');
-    this.playBtn.setAttribute('aria-label', 'Stop');
+    this.playBtn.setAttribute('aria-label', this.opts.es ? 'Parar' : 'Stop');
     this.el.classList.add('is-playing');
   };
   Player.prototype.onStop = function () {
     this.playBtn.classList.remove('playing');
-    this.playBtn.setAttribute('aria-label', 'Play');
+    this.playBtn.setAttribute('aria-label', this.opts.es ? 'Reproducir' : 'Play');
     this.el.classList.remove('is-playing');
   };
   Player.prototype.onStep = function (s) {
     const prev = this.cols[this.nowStep];
     if (prev) prev.forEach((el) => el.classList.remove('now'));
     this.nowStep = s;
+    this.updateVisual?.(s);
     const cur = this.cols[s];
     if (cur) cur.forEach((el) => el.classList.add('now'));
   };
@@ -423,6 +540,7 @@
     if (DL.transport.isPlaying(this)) DL.transport.stop();
     window.removeEventListener('pointerup', this._up);
     this._offDevice();
+    this.el.dispatchEvent(new Event('dispose'));
   };
 
   DL.Player = Player;

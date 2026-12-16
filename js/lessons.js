@@ -212,17 +212,17 @@
       blocks: [
         P('So far all 16 steps have been evenly spaced. That is called <b>straight</b> timing. <b>Swing</b> delays every second step (the "e"s and "a"s) by a little, so pairs of steps go long-short, long-short. The beats and the "&amp;"s stay exactly where they were.'),
         BEAT({ name: 'Swing test', bpm: 88, kit: 'live', tracks: { chh: 'XoxoXoxoXoxoXoxo', snare: BACKBEAT, kick: 'x... ...x ..x. ....' } }, {
-          caption: 'Press play, then drag the <b>Swing</b> slider slowly from 50% up to 66% and back.',
+          caption: 'Press play, then drag the <b>Swing</b> slider slowly from 50% up to 67% and back.',
         }),
         TABLE(['Swing', 'What it sounds like'], [
           ['50%', 'Straight. Rock, techno, electro, most pop.'],
           ['54 to 58%', 'A subtle lean. House, garage, a lot of modern pop.'],
           ['58 to 64%', 'The hip-hop bounce. Boom bap and lo-fi live here.'],
-          ['66%', 'Full shuffle. The delayed step lands two thirds of the way through: a triplet.'],
+          ['67%', 'The delayed sixteenth lands about two thirds of the way through the pair.'],
         ]),
-        P('The percentage says how much of each pair the first step takes. At 50% the two steps share the time equally. At 66% the first step takes two thirds and the second gets what is left.'),
+        P('The percentage says how much of each pair the first step takes. At 50% the two steps share the time equally. At 67% the first step takes about two thirds and the second gets what is left.'),
         H('Triplet grids'),
-        P('At 66% swing each beat is really being split into <b>three</b> parts rather than four. Some music is simply thought of that way from the start: three steps per beat, twelve per bar, counted "1-trip-let, 2-trip-let". Blues shuffles, swing jazz and slow soul ballads all work like this.'),
+        P('At about 67% swing, each pair of sixteenths follows a triplet subdivision of <b>half a beat</b>. An eighth-note shuffle stretches a longer pair across a whole beat. Some music is simply thought of that way from the start: three steps per beat, twelve per bar, counted "1-trip-let, 2-trip-let". Blues shuffles, swing jazz and slow soul ballads all work like this.'),
         BEAT('shuffle', { caption: 'The basic rock beat on a 12-step triplet grid. Hats play the first and last step of each beat.' }),
         NOTE('Swing is a standard setting on nearly every drum machine and groovebox, sometimes for the whole pattern and sometimes per track. It is usually the first thing to try when a beat is correct but lifeless.'),
       ],
@@ -368,7 +368,7 @@
         BEAT('bossa-nova', { caption: 'A heartbeat kick, constant quiet hats and a five-stroke rim pattern.' }),
         BEAT('samba', { caption: 'The same kick, faster, with a low drum answering on 2 and 4.' }),
         H('Jamaica'),
-        P('Reggae turns rock upside down. Beat 1, the strongest beat in the bar, is left <b>empty</b>, and the kick and rim land together on beat 3.'),
+        P('Reggae turns rock upside down. The kick skips <b>beat 1</b>, and the kick and rim land together on beat 3.'),
         BEAT('one-drop', { caption: 'The "one drop". Feel it at half speed: it sways.' }),
         BEAT('steppers', { caption: 'Fill the kick in on every beat and it becomes "steppers".' }),
         H('Colombia'),
@@ -385,7 +385,7 @@
         BEAT('shuffle', { caption: 'Hats on the first and third step of each beat: long-short, long-short.' }),
         BEAT('ballad-12-8', { caption: 'Hats on all three steps. Count 1-trip-let, 2-trip-let.' }),
         P('The twelve-step bar is also the home of the <b>standard bell pattern</b>, a seven-stroke rhythm that guides a large family of West African and Afro-Cuban music. Like the clave, it is a timeline that everything else refers to.'),
-        BEAT('bell-12-8', { caption: 'The shaker marks the four beats. Only three of the seven bell strokes land on them.' }),
+        BEAT('bell-12-8', { caption: 'The shaker marks the four beats. Only two of the seven bell strokes land on them.' }),
         H('Afrobeats'),
         P('Modern West African pop usually sits on a normal 16-step grid, with the tresillo doing a lot of the work.'),
         BEAT('afrobeats', { caption: 'A tresillo kick instead of four-on-the-floor, with a busy shaker.' }),
@@ -402,7 +402,7 @@
       summary: 'A repeatable order of decisions to get from an empty grid to a groove.',
       blocks: [
         P('Faced with an empty grid, it helps to make decisions in a fixed order. This is one that works for almost any style. Try it in the grid below as you read.'),
-        BEAT({ name: 'Your beat', bpm: 100, kit: 'electro', tracks: { rim: '', clap: '', ohh: '', chh: '', snare: '', kick: '' } }, {
+        BEAT({ name: 'Your beat', bpm: 100, kit: 'electro', tracks: { shaker: '', cowbell: '', rim: '', clap: '', ohh: '', chh: '', snare: '', kick: '' } }, {
           opts: { kitSelect: true, stepNumbers: true, sandboxLink: true },
           caption: 'An empty grid. Leave it playing while you work: you learn fastest by hearing every change straight away.',
         }),

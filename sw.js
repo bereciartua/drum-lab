@@ -1,0 +1,44 @@
+/* The scope can be a subdirectory, including /drum-lab/ on GitHub Pages. */
+const prefix = 'drumlab:' + self.registration.scope;
+const cacheName = prefix + 'v4';
+const shell = [
+  './',
+  'index.html',
+  'css/style.css',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
+  ...'model audio timing transport midi patterns lessons devices player io catalogue ui guide views practice workspace studio hardware course es sound profiles notation performance rhythm app'
+    .split(' ')
+    .map((name) => 'js/' + name + '.js'),
+];
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shell)));
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys())
+        if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  );
+});
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(cacheName);
+      const hit = await cache.match(req, { ignoreSearch: true });
+      try {
+        const response = await fetch(req);
+        if (hit && response.ok) await cache.put(new Request(req.url.split('?')[0]), response.clone());
+        return response;
+      } catch (e) {
+        if (hit) return hit;
+        throw e;
+      }
+    })(),
+  );
+});

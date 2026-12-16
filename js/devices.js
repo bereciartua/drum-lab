@@ -5,7 +5,7 @@
  *   - a panel under every grid saying how to enter that beat on the device,
  *   - device notes at the end of the lessons.
  *
- * One device so far: the M-VAVE FM-1 running the SLOOP firmware. Its facts
+ * Built-in profile (other layouts in profiles.js): the M-VAVE FM-1 running the SLOOP firmware. Its facts
  * come from the SLOOP 2.8.5 guide (github.com/isod89/sloop-fm1, GUIDE.md).
  */
 (function () {
@@ -103,7 +103,7 @@
     dembow: 'DEMBOW', 'bossa-nova': 'JAZZ', samba: 'LATIN', 'one-drop': 'ACOUSTIC', steppers: 'ACOUSTIC', cumbia: 'LATIN',
     afrobeats: 'AFRO', 'bell-12-8': 'TRIBAL', shuffle: 'ACOUSTIC', 'ballad-12-8': 'VINTAGE', waltz: 'JAZZ',
   };
-  const KIT_BY_SITE_KIT = { electro: '909', boom808: '808', live: 'ACOUSTIC' };
+  const KIT_BY_SITE_KIT = { electro: '909', boom808: '808', live: 'ACOUSTIC', vintage: 'VINTAGE', dust: 'DUST', modern: '909', raw: 'ACOUSTIC', latin: 'LATIN', minimal: 'TECHNO' };
 
   // This site's swing (50% straight to 75%) on SLOOP's scale (0 straight to 100 = 75 / 25).
   function swingValue(percent) {
@@ -124,6 +124,7 @@
     const n = M.total(p);
     const used = usedIds(p);
     const triplet = p.spb === 3 || p.spb === 6;
+    const division = DIV_NAME[p.spb * p.unit / 4];
     const lanes = used.map((id) => {
       const lane = laneFor(id, used);
       const def = LANES[lane];
@@ -134,12 +135,13 @@
     });
     return {
       steps: n,
-      fits: n <= MAX_STEPS,
+      fits: n <= MAX_STEPS && !!division,
+      reason: !division ? 'Choose a coarser grid for Sloop. The smallest supported division here is 1/32.' : n > MAX_STEPS ? 'FM1 maximum is 64 steps' : '',
       pages: Math.ceil(n / PAGE),
-      div: DIV_NAME[p.spb] || '1/16',
+      div: division || 'Unsupported',
       triplet,
-      swing: triplet ? 0 : swingValue(p.swing),
-      bpm: Math.round(p.bpm),
+      swing: triplet || p.spb===2 ? 0 : swingValue(p.swing),
+      bpm: p.bpm * 4 / p.unit,
       kit: KIT_BY_BEAT[p.id] || KIT_BY_SITE_KIT[p.kit] || 'ACOUSTIC',
       lanes,
     };
@@ -247,10 +249,13 @@
       const lane = pl.lanes.find((l) => l.id === 'clave');
       notes.push('Sloop has no clave sound, so the clave is on ' + lane.name + ' (key ' + (lane.lane + 1) + ') here.');
     }
+    if(Object.keys(p.hits).length || p.human || Object.values(p.mix).some(m=>m.cycle)){
+      notes.push('The keys show the base pattern. Rolls, probability, independent cycles and timing adjustments can change rendered MIDI notes. Check the import preview.');
+    }
     if (pl.triplet) {
       notes.push('Triplet grid: set DIV to ' + pl.div + '. A bar is ' + p.spb * p.beats + ' steps and the beats start every ' + p.spb + ' keys, as the colours show. Swing does not apply.');
     } else if (p.spb === 8) {
-      notes.push('A bar is 32 steps here, two pages of keys. On a 1/16 grid you can get the same fast hats with RATCHET x2 on a step instead.');
+      notes.push('A bar is ' + (p.beats * p.spb) + ' steps here. On a 1/16 grid you can get the same fast hats with RATCHET x2 on a step instead.');
       if (pl.swing > 0) notes.push('Sloop swings neighbouring steps, so on a 1/32 grid the swing will not land where it does here. Start from 0.');
     }
     if (p.beats !== 4) notes.push(p.beats + ' beats a bar: the pattern is simply ' + pl.steps + ' steps long.');
@@ -278,8 +283,9 @@
     if (!box.open) return;
 
     const body = h('div', { class: 'dv-body' }, setupEl(pl));
+    if(p.unit===8)body.append(h('p',{class:'dv-warn'},'The grid counts eighth notes. Device tempo and MIDI use quarter notes, so their BPM is half the grid value.'));
     if (!pl.fits) {
-      body.append(h('p', { class: 'dv-warn' }, 'This beat is ' + pl.steps + ' steps long and a Sloop track holds ' + MAX_STEPS + ', so it does not fit as it is. Use fewer bars, or a coarser grid.'));
+      body.append(h('p', { class: 'dv-warn' }, pl.reason));
     } else if (!pl.lanes.length) {
       body.append(h('p', { class: 'dv-empty' }, 'Add some hits and the keys to press show up here.'));
     } else {
@@ -392,7 +398,7 @@
         ['54%', '16', 'A slight lean'],
         ['58%', '32', 'Loose'],
         ['62%', '48', 'Clear bounce'],
-        ['67%', '67', 'Full triplet shuffle'],
+        ['67%', '68', 'Approximate triplet timing within each pair'],
       ]),
       P('Swing for the whole song is ' + K('KNOB 1') + ' on the TRACKS screen. To swing only the drums, hold ' + K('SEQ') + ' and turn ' + K('KNOB 3') + '; a track\'s own swing is added to the global one.'),
       P('For timing that is looser than swing, a single step can be pushed early or late: hold ' + K('SEQ') + ', hold the step, turn ' + K('KNOB 4') + ' (NUDGE). On the drum track the whole step moves, every sound in it.'),
@@ -425,7 +431,7 @@
     triplets: [
       P('For a triplet grid, set the drum track\'s division to <b>8T</b>: hold ' + K('SEQ') + ' and turn ' + K('KNOB 2') + '. A bar is then 12 steps, so set LENGTH to 12 with ' + K('SEQ') + ' + ' + K('KNOB 4') + '. The beats now fall on keys 1, 4, 7 and 10, not on the four glowing keys.'),
       P('The waltz stays on the normal 1/16 grid with LENGTH 12: three beats of four steps, on keys 1, 5 and 9.'),
-      P('Kits to try: <b>AFRO</b>, AMAPIANO, TRIBAL and JAZZ. Swing does nothing on a triplet division, the grid is already shuffled.'),
+      P('Kits to try: <b>AFRO</b>, AMAPIANO, TRIBAL and JAZZ. Swing does nothing on a triplet division. For shuffle, play the first and third steps in each group of three.'),
     ],
     recipe: [
       P('The recipe works the same on the DRUMS grid: kick, then snare or clap, then hats, then levels, then one small extra.'),

@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Learn how drum beats are built, one step at a time.</b><br>
-  18 hands-on lessons, 38 classic beats and a step sequencer, all in your browser.
+  23 hands-on lessons, 58 beats and studies, and a step sequencer, all in your browser.
 </p>
 
 <p align="center">
@@ -11,6 +11,8 @@
   <a href="https://bereciartua.github.io/drum-lab/#/learn">Lessons</a>
   &nbsp;·&nbsp;
   <a href="https://bereciartua.github.io/drum-lab/#/library">Beat library</a>
+  &nbsp;·&nbsp;
+  <a href="https://bereciartua.github.io/drum-lab/#/practice">Practice</a>
   &nbsp;·&nbsp;
   <a href="https://bereciartua.github.io/drum-lab/#/sandbox">Sandbox</a>
 </p>
@@ -37,9 +39,11 @@ squares and hear what every change does.
 - **Made for real machines.** The grid is the same one a hardware step
   sequencer uses, and beats export as MIDI.
 
-## Three ways in
+See the [feature and verification checklist](docs/implementation.md) for entry points, test coverage and device limitations.
 
-### 1. Learn: a course in 18 short lessons
+## Four ways in
+
+### 1. Learn · a course in 23 short lessons
 
 <a href="https://bereciartua.github.io/drum-lab/#/learn/syncopation">
   <picture>
@@ -49,17 +53,26 @@ squares and hear what every change does.
 </a>
 
 Each lesson is a few paragraphs, a few playable examples and a small "your
-turn" challenge. Progress is remembered in your browser.
+turn" challenge. Use **Hint** for progressively more specific feedback. Showing an answer helps
+you study it. Reset and solve it yourself to record progress. Use **Language / Idioma** to switch the course between English and Spanish. Both versions use the same examples, challenge targets and progress. The rest of the site and some player controls are in English.
+
+Choose **How to play** below the grid for a quick guide to playback, drawing, swing and zoom. Select the same button again or press Escape to close the guide.
+
+Open **Listen & explore** under a grid to hear the click, tap in a tempo or
+see the rhythm as a circle, a five-line drum staff or a timing diagram. Choose a counting subdivision to practise against the grid. **Rhythm DNA** describes density, offbeats, repetition, dynamics and possible syncopations. On small screens
+you can page through up to eight steps at a time. Choose **Full grid** to see
+the entire bar. Expand the player to make it fill the screen.
 
 | Part | Lessons |
 | --- | --- |
 | **1. Foundations** | Pulse, bars and tempo · The grid: 16 steps · Kick, snare and hi-hat · Moving the kick · Hi-hats: the engine · Loud and soft: accents and ghost notes · Swing and shuffle · Syncopation: playing off the beat |
 | **2. Classic beats** | Rock and pop · Funk and the famous breaks · Disco, house and techno · Electro, garage, drum and bass, dubstep · Hip-hop: boom bap, lo-fi and trap · Latin and Caribbean rhythms · Afro, triplet and three-time feels |
 | **3. Make your own** | A recipe for building a beat · Variation, fills and phrases · From this grid to your hardware |
+| **4. Sound design** | Kick pitch sweeps · Snare tone and noise · Open and closed hats · Decay · Low-frequency masking |
 
 [Start with lesson 1 →](https://bereciartua.github.io/drum-lab/#/learn/pulse)
 
-### 2. Library: 38 classic beats, taken apart
+### 2. Library · 58 beats and studies, taken apart
 
 <a href="https://bereciartua.github.io/drum-lab/#/library">
   <picture>
@@ -67,6 +80,8 @@ turn" challenge. Progress is remembered in your browser.
     <img src="docs/img/library-light.png" alt="The beat library: style filters and cards with a small picture of each pattern" width="100%">
   </picture>
 </a>
+
+Search by name or choose a style, or choose **Filters** to narrow the list by level, feel, speed, grid and number of instruments. **Clear all** restores the full library.
 
 Preview any beat from its card, or open it for a step-by-step "how it is
 built" and a grid you can change.
@@ -80,6 +95,7 @@ built" and a grid you can change.
 | **Hip-hop** | Boom bap · Lo-fi hip-hop · Trap |
 | **Latin & Caribbean** | Son clave 3-2 and 2-3 · Rumba clave · Tresillo · Dembow (reggaeton) · Bossa nova · Samba · Reggae one drop · Reggae steppers · Cumbia |
 | **Afro, triplets & three-time** | Afrobeats style · Standard bell pattern (12/8) · Shuffle · 12/8 slow ballad · Waltz (3/4) |
+| **More rhythms** | Jazz ride · Second line · Blues · Gospel · Punk · Hardcore · Double bass · Ska · Dancehall · Amapiano · Baile funk · Footwork · Jungle · Acid house · Industrial · 5/4 · 7/4 · 7/8 · Tintal and Dadra counting |
 
 <a href="https://bereciartua.github.io/drum-lab/#/beat/funky-drummer">
   <picture>
@@ -88,7 +104,11 @@ built" and a grid you can change.
   </picture>
 </a>
 
-### 3. Sandbox: build your own
+Start with **Build this beat** to add one part at a time. Use **Compare** to switch at the next loop boundary. Choose a second beat with the same grid or try the suggested variation.
+Alternate or morph between two versions, highlight changes, or test your
+ear blind. The family tree links related rhythms for listening comparisons.
+
+### 3. Sandbox · build your own
 
 <a href="https://bereciartua.github.io/drum-lab/#/sandbox">
   <picture>
@@ -97,13 +117,43 @@ built" and a grid you can change.
   </picture>
 </a>
 
-- 11 drum sounds and 3 kits (Electronic, 808 boom, Live kit)
-- Normal, accent and ghost hits
-- Tempo and swing
-- Sixteenth, triplet and 32nd-note grids, 3 or 4 beats per bar, up to 4 bars
-- Start from nothing or from any beat in the library
-- Save beats in your browser, share one as a link, copy it as text, or
-  download it as a MIDI file for a DAW or drum machine
+On an empty grid, try **Guide me**. Follow the outlines for kick, snare and closed hat, then press **Play beat**. You can start the walkthrough again under **How to play**. To draw freely, dismiss the prompt or ignore it.
+
+Choose a tool below the grid. **All tools** returns to the menu. Orange buttons above the grid indicate active settings such as Fill or Solo. Press one to turn it off.
+
+- **Edit beat → Drum rows** lets you add any of 11 drums, copy a row or shift every hit. **Make a rhythm** changes the track length, generates a variation or distributes hits evenly.
+- **Edit beat → One hit** lets you select a square without erasing it. Adjust timing, volume, probability, roll or playback conditions. Leave this panel to draw again.
+- **Edit beat → Beat settings** changes the length and spacing of the grid. Choose two to seven beats per bar, one to four bars and five subdivisions, including triplets and 32nds. In 7/8 the grid counts eighths and MIDI uses the equivalent quarter-note tempo.
+- **Mixer** adjusts one drum at a time. Try changing its pitch and pressing the drum’s preview button. **Timing & bass** adds timing variation or bass accompaniment.
+- **Play live → Pads** supports keys 1–9, 0 and minus. **Record** writes incoming hits to the nearest step as you play. **Fill** activates hits marked Fill only.
+- **Arrange a song** chains sections A–D. Select an unused letter to copy your loop, edit the copy and try AAAB with **Play sequence** checked. **Song builder** adds and reorders repeated sections.
+- Open **Play live → Pads → Performance mode** for large pads, mutes, recording, fills, a temporary tempo and queued section changes. Recording is restricted to the section selected in the editor.
+
+#### Keep your work
+
+Edits save a local draft. Undo and redo cover up to 100 changes while the
+sandbox stays open. Use Ctrl/Cmd+Z or Ctrl/Cmd+Shift+Z. Save named projects
+for later and use **My beats → Saved beats → Save as** for independent copies. A project includes its
+four sections and sequence. **My beats → Backups** keeps recovery copies
+from before opening shared links or saved projects. Download a JSON backup
+before clearing browser storage. Restoring adds the backed-up projects and
+merges course and practice progress.
+
+#### Exchange files
+
+- **Export & share → Link or text → Copy link** shares the selected section with its mix and per-hit settings. Links can get long on dense patterns. **Copy as text** preserves the grid and three hit levels. Both include muted rows.
+- Under **My beats → Import**, paste a text grid or import up to four bars of a type 0 or 1 MIDI drum clip. Channel 10 takes priority. The importer quantises supported notes to a fixed grid and reads a single tempo and meter.
+- Under **Export & share → Download**, General MIDI export can include swing. MIDI exports one section. Mapped device files leave swing to the device. Choose whether to respect temporary mute and solo settings.
+- WAV renders stereo 16-bit audio at 44.1 kHz, including the sequence when enabled. Pick one track for a stem and select Dry to omit reverb. Renders are limited to three minutes and 12,000 drum triggers. Randomised settings can vary between renders.
+- **Export & share → Teacher tools** turns a pattern into a printable worksheet, answer key or a link with a missing track to reconstruct. The answer travels with the link.
+
+### 4. Practice · train your ear
+
+[Open Practice](https://bereciartua.github.io/drum-lab/#/practice) for 14
+activities, including listening quizzes, drum reconstruction, tap timing,
+a simplified playground, sound design, hardware practice and a final
+project based on your sandbox draft. A daily exercise changes at midnight UTC.
+**Tap it back** plays a snare rhythm for one bar. Repeat it with Space, a touch or a MIDI pad. Timing scores include the latency of your device. **Beat detective** asks for style, tempo and a musical clue. The final project checks the active draft and offers WAV and MIDI export.
 
 ## FM1 mode: the same beats on real hardware
 
@@ -114,8 +164,8 @@ built" and a grid you can change.
   </picture>
 </a>
 
-The site is generic: a 16-step grid maps onto any step sequencer. The **FM1**
-switch in the header adds a layer for one specific machine, the M-VAVE FM-1
+The site is generic: a 16-step grid maps onto any step sequencer. Selecting **Hardware → FM1**
+in the header adds a layer for one specific machine, the M-VAVE FM-1
 running the community [Sloop firmware](https://github.com/isod89/sloop-fm1),
 without changing anything else:
 
@@ -129,16 +179,28 @@ without changing anything else:
   beat does not have to be entered by hand.
 - **"On the FM1" notes** at the end of every lesson, and a
   [full guide](https://bereciartua.github.io/drum-lab/#/learn/device) in the
-  last one.
+  third part of the course.
 
 > [!NOTE]
 > The device facts come from the Sloop 2.8.5 guide and have not been checked
 > on hardware yet. The MIDI export was tested against the Sloop web editor's
 > mock device. Drum Lab is not affiliated with M-VAVE or the Sloop project.
 
+**Guided entry** steps through a sound and page at a time. Solo each sound or check your recall with **Memory test**. In Practice, **Hardware quiz** includes a playable ratchet, fill and variation exercise.
+
+The **Hardware** menu also has Roland TR-8S, Korg volca beats and Elektron Model:Cycles profiles. Each offers a part selector, step pads, memory checks and MIDI mapping with capacity checks. Some sounds need substitutions. These profiles supply standard MIDI files and instructions for manual entry. They do not write native machine patterns.
+In the sandbox, **Play live → Step sheets** offers manual step sheets for a
+16-pad Roland TR layout, Korg volca beats and Elektron Model:Cycles.
+These are study aids. Check the division, page controls and sound choices
+against the manual for your model.
+
+**Play live → MIDI devices** requests browser permission only when you press Find MIDI
+devices. Choose an input to play and record, or an output for notes and
+optional transport and clock. The alternative **Follow MIDI tempo and transport** estimates incoming tempo from 24 ticks per quarter note and responds to Start and Stop. It has browser latency and restarts at the beginning on Continue after Stop. Check the receiving channel and note mapping before playback. Live layouts include General MIDI, the four machine profiles and custom mappings you can save. Live MIDI has been checked with simulated ports only.
+
 ## How to read a beat
 
-A bar is 16 steps: four beats, each cut in four. Count them "1 e & a, 2 e & a,
+The default bar has 16 steps, four beats each cut in four. Count them "1 e & a, 2 e & a,
 3 e & a, 4 e & a". Each drum gets a row, and a filled square is a hit.
 
 In text, the same thing looks like this (the Funky Drummer style beat above):
@@ -156,15 +218,24 @@ BD  x.x. ..x. ..x. .x..
 
 ## Run it yourself
 
-There is nothing to build. Clone the repo, then either open `index.html` in a
-browser or serve the folder:
+There is nothing to build. From the project folder, run the local server.
 
 ```bash
 python3 -m http.server 4173
 ```
 
-and visit http://localhost:4173. Progress and saved beats are stored in the
-browser's local storage, nothing is sent anywhere.
+Visit http://localhost:4173. Progress and saved beats are stored in the
+browser's local storage. The app serves static files and has no analytics or account system.
+Use localhost or HTTPS for offline caching, installation and Web MIDI in
+supported browsers. After the first successful load, reopen the same address offline.
+
+## Verification
+
+Run `node tests/core.test.cjs` with a current Node.js version. The optional
+browser suite uses Playwright and Chromium. Install Playwright in your test
+environment, then run `node tests/browser.cjs`. Set `CHROMIUM_PATH` if the
+browser executable lives outside `/usr/bin/chromium`. Tests use a temporary
+loopback server and isolated browser storage.
 
 ## Under the hood
 
@@ -175,14 +246,24 @@ Plain HTML, CSS and JavaScript. No framework, no dependencies, no build step.
 | `index.html` | Page shell |
 | `css/style.css` | All styling, light and dark |
 | `js/model.js` | Pattern format, encoding, small helpers |
-| `js/audio.js` | The drum synthesizer (three kits, Web Audio) |
-| `js/transport.js` | The clock: schedules steps, applies swing |
+| `js/audio.js` | The drum synthesizer (nine kits, Web Audio) |
+| `js/transport.js` | Playback clock and section changes |
 | `js/midi.js` | Saves a pattern as a MIDI drum file |
 | `js/patterns.js` | The beat library |
 | `js/lessons.js` | The course text and examples |
+| `js/guide.js` | Player help, guided first beat and tool navigation |
 | `js/devices.js` | The device layer: FM1 mode (key maps, panel, lesson notes) |
 | `js/player.js` | The playable step grid |
-| `js/app.js` | Pages and navigation |
+| `js/app.js` | Pages, challenges and navigation |
+| `js/timing.js`, `js/io.js` | Shared event timing, MIDI and text import, WAV rendering |
+| `js/catalogue.js`, `js/course.js` | Extra studies, discovery, exercises and language selection |
+| `js/ui.js`, `js/views.js` | Controls, visualisations, comparisons and guided builds |
+| `js/workspace.js`, `js/studio.js` | History, projects, arrangement, editing, mixer and performance |
+| `js/practice.js`, `js/hardware.js` | Practice, worksheets, device guides and Web MIDI |
+| `js/es.js`, `js/sound.js` | Spanish lessons and bilingual sound labs |
+| `js/notation.js`, `js/rhythm.js` | Drum staff, rhythm scoring, listening and hardware exercises |
+| `js/profiles.js`, `js/performance.js` | Device layouts, song builder and live controls |
+| `sw.js`, `manifest.webmanifest` | Offline cache and installation |
 
 ### Add a beat
 
@@ -204,6 +285,4 @@ notation above:
 
 ### Add a device
 
-Everything specific to the FM-1 lives in `js/devices.js`. Another machine
-would be a second entry in `DL.DEVICES`: its key map, its panel under the grid
-and its notes for the lessons.
+For an interactive profile, see `js/profiles.js` and the Sloop mapping in `js/devices.js`. Update the live layout chooser and step sheets in `js/hardware.js`, then test the note map and capacity in `tests/core.test.cjs`.

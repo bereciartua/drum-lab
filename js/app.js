@@ -6,6 +6,7 @@
  *   #/library          all classic beats
  *   #/beat/<id>        one beat in detail
  *   #/sandbox[/<data>] free play, optionally loading a shared beat
+ *   #/practice[/<id>] exercise, daily challenge or shared task
  */
 (function () {
   'use strict';
@@ -26,6 +27,7 @@
 
   function cleanup() {
     DL.transport.stop();
+    DL.transport.last = null;
     players.forEach((p) => p.destroy());
     players = [];
     cleanups.forEach((fn) => fn());
@@ -39,12 +41,12 @@
   function markDone(lessonId) {
     const pr = progress();
     pr.done[lessonId] = true;
-    DL.store.set('progress', pr);
+    if (!DL.store.set('progress', pr)) toast('Progress could not be saved');
   }
   function markChallenge(key) {
     const pr = progress();
     pr.challenges[key] = true;
-    DL.store.set('progress', pr);
+    if (!DL.store.set('progress', pr)) toast('Progress could not be saved');
   }
   function nextLesson() {
     const pr = progress();
@@ -63,26 +65,31 @@
   DL.toast = toast;
 
   /* ---------- device mode ---------- */
-  const deviceBtn = document.getElementById('device-toggle');
+
+  const machine = document.getElementById('machine');
+  const hardwareGuides = h('optgroup', { label: 'Show a step-by-step guide' });
+  for (const dev of Object.values(DL.DEVICES)) hardwareGuides.append(new Option(dev.short, dev.id));
+  machine.append(hardwareGuides);
+  machine.onchange = () => setDevice(machine.value);
   function syncDeviceBtn() {
-    const on = !!DL.device.current;
-    deviceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    machine.value = DL.device.id;
+    machine.options[0].textContent = DL.device.current ? 'No hardware' : 'Hardware';
   }
   function setDevice(id) {
     DL.device.set(id);
-    toast(DL.device.current
-      ? 'FM1 mode on: beats now show their Sloop keys'
-      : 'FM1 mode off');
+    toast(DL.device.current ? DL.device.current.short + ' guide enabled below each grid' : 'Device mode off');
   }
-  deviceBtn.addEventListener('click', () => setDevice(DL.device.current ? 'generic' : 'sloop'));
+
   DL.device.onChange(syncDeviceBtn);
   syncDeviceBtn();
 
   // Shown in generic mode only: an invitation to switch the device layer on.
   function deviceInvite(text) {
-    return h('aside', { class: 'device-invite generic-only' },
+    return h(
+      'aside',
+      { class: 'device-invite generic-only' },
       h('div', null, h('b', null, 'Playing an M-VAVE FM1 with the Sloop firmware? '), text),
-      h('button', { type: 'button', class: 'btn small', onclick: () => setDevice('sloop') }, 'Turn on FM1 mode')
+      h('button', { type: 'button', class: 'btn small', onclick: () => setDevice('sloop') }, 'Turn on FM1 mode'),
     );
   }
 
@@ -114,10 +121,11 @@
   function feelText(def) {
     const bits = [def.bpm + ' BPM'];
     const spb = def.spb || 4;
+    if (def.unit === 8) bits.push(def.beats + '/8 · eighth-note pulse');
     if (spb === 3) bits.push('triplet grid');
     else if (spb === 8) bits.push('32 steps');
     else if ((def.swing || 50) > 50) bits.push('swing ' + def.swing + '%');
-    if ((def.beats || 4) !== 4) bits.push(def.beats + ' beats per bar');
+    if (def.unit !== 8 && (def.beats || 4) !== 4) bits.push(def.beats + ' beats per bar');
     if ((def.bars || 1) > 1) bits.push(def.bars + ' bars');
     return bits.join(' · ');
   }
@@ -127,15 +135,28 @@
     const p = M.fromDef(def);
     const n = Math.min(M.total(p), 32);
     const ids = DL.INSTRUMENTS.map((i) => i.id).filter((id) => p.tracks[id]);
-    const cw = 320 / n, rh = 9, gap = 3;
+    const cw = 320 / n,
+      rh = 9,
+      gap = 3;
     const height = ids.length * (rh + gap) - gap;
     let svg = '<svg class="mini" viewBox="0 0 320 ' + height + '" preserveAspectRatio="none" aria-hidden="true">';
     ids.forEach((id, r) => {
       for (let s = 0; s < n; s++) {
         const lv = p.tracks[id][s];
         const beat = Math.floor((s % (p.spb * p.beats)) / p.spb) % 4;
-        svg += '<rect x="' + (s * cw + 0.8).toFixed(2) + '" y="' + r * (rh + gap) + '" width="' + (cw - 1.6).toFixed(2) +
-          '" height="' + rh + '" rx="1.5" class="mb' + beat + (lv ? ' on' + lv : '') + '"/>';
+        svg +=
+          '<rect x="' +
+          (s * cw + 0.8).toFixed(2) +
+          '" y="' +
+          r * (rh + gap) +
+          '" width="' +
+          (cw - 1.6).toFixed(2) +
+          '" height="' +
+          rh +
+          '" rx="1.5" class="mb' +
+          beat +
+          (lv ? ' on' + lv : '') +
+          '"/>';
       }
     });
     return svg + '</svg>';
@@ -143,7 +164,12 @@
 
   // Card with a play button that previews a library beat in place.
   function beatCard(def) {
-    const btn = h('button', { type: 'button', class: 'card-play', 'aria-label': 'Play ' + def.name, html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.2v13.6L19.5 12z"/><rect class="i-stop" x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>' });
+    const btn = h('button', {
+      type: 'button',
+      class: 'card-play',
+      'aria-label': 'Play ' + def.name,
+      html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.2v13.6L19.5 12z"/><rect class="i-stop" x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>',
+    });
     const source = {
       pattern: M.fromDef(def),
       onStep() {},
@@ -157,75 +183,185 @@
       },
     };
     btn.addEventListener('click', () => DL.transport.toggle(source));
-    return h('article', { class: 'beat-card' },
+    return h(
+      'article',
+      { class: 'beat-card' },
       h('div', { class: 'beat-card-art', html: miniGrid(def) }),
-      h('div', { class: 'beat-card-body' },
-        h('div', { class: 'beat-card-head' }, btn,
-          h('div', null,
+      h(
+        'div',
+        { class: 'beat-card-body' },
+        h(
+          'div',
+          { class: 'beat-card-head' },
+          btn,
+          h(
+            'div',
+            null,
             h('h3', null, h('a', { href: '#/beat/' + def.id }, def.name)),
-            h('p', { class: 'meta' }, feelText(def))
-          )
+            h('p', { class: 'meta' }, feelText(def) + ' · ' + DL.catalogue.level(def)),
+          ),
         ),
-        h('p', { class: 'beat-card-blurb' }, def.blurb)
-      )
+        h('p', { class: 'beat-card-blurb' }, def.blurb),
+      ),
     );
   }
 
   /* ---------- challenge ---------- */
-  function checkChallenge(player, target) {
+  function checkChallenge(player, target, es = false) {
     const n = M.total(player.pattern);
     const rows = [];
     let pass = true;
+    const mistakes = [];
     Object.keys(target).forEach((id) => {
       const want = M.fit(M.parse(target[id]), n);
       const have = player.pattern.tracks[id] || [];
-      let missing = 0, extra = 0, level = 0;
+      let missing = 0,
+        extra = 0,
+        level = 0;
       for (let s = 0; s < n; s++) {
-        const w = want[s], g = have[s] || 0;
+        const w = want[s],
+          g = have[s] || 0;
+        if (w === g) continue;
+        mistakes.push({ id, s, w, g });
         if (w && !g) missing++;
         else if (!w && g) extra++;
-        else if ((w === 1 || w === 3) && g !== w) level++;
+        else level++;
       }
       const ok = !missing && !extra && !level;
       if (!ok) pass = false;
       const bits = [];
-      if (missing) bits.push(missing + ' missing');
-      if (extra) bits.push(extra + ' too many');
-      if (level) bits.push(level + ' at the wrong level');
-      rows.push({ name: DL.INST[id].name, ok, text: ok ? 'correct' : bits.join(', ') });
+      if (missing) bits.push(missing + (es ? ' por añadir' : ' missing'));
+      if (extra) bits.push(extra + (es ? ' de más' : ' too many'));
+      if (level) bits.push(level + (es ? ' con otra intensidad' : ' at the wrong level'));
+      rows.push({
+        name: es ? DL.es.drums[id] : DL.INST[id].name,
+        ok,
+        text: ok ? (es ? 'correcto' : 'correct') : bits.join(', '),
+      });
     });
-    return { pass, rows };
+    return { pass, rows, mistakes };
   }
 
-  function challengeEl(player, ch, key) {
+  function challengeEl(player, ch, key, onPass) {
+    const es = !!ch.es;
+    let revealed = false,
+      hints = 0;
+    const hint = () => {
+      const res = checkChallenge(player, ch.target, es);
+      if (res.pass) return show(res);
+      const { id, s, w, g } = res.mistakes[0],
+        p = player.pattern;
+      const beat = (Math.floor(s / p.spb) % p.beats) + 1;
+      const bar = Math.floor(s / (p.spb * p.beats)) + 1;
+      const text = DL.INST[id].name + ' · bar ' + bar;
+      const action = !g
+        ? 'Add a hit'
+        : !w
+          ? 'Remove this hit'
+          : 'Change to ' + ['', 'ghost', 'normal', 'accent'][w];
+      result.textContent =
+        ++hints === 1
+          ? text + ' · listen to the ' + (beat <= p.beats / 2 ? 'first' : 'second') + ' half.'
+          : hints === 2
+            ? text + ' · check beat ' + beat + '.'
+            : text + ' · ' + action + ' on step ' + ((s % (p.spb * p.beats)) + 1) + '.';
+      if (es)
+        result.textContent =
+          DL.es.drums[id] +
+          ' · compás ' +
+          bar +
+          ' · ' +
+          (hints === 1
+            ? 'escucha la ' + (beat <= p.beats / 2 ? 'primera' : 'segunda') + ' mitad.'
+            : hints === 2
+              ? 'revisa el tiempo ' + beat + '.'
+              : ['Quita el golpe', 'Usa Fantasma', 'Usa Normal', 'Usa Acento'][w] +
+                ' en el paso ' +
+                ((s % (p.spb * p.beats)) + 1) +
+                '.');
+      if (hints >= 3) {
+        player.showStep(s);
+        player.cellMap[id][s].classList.add('different');
+      }
+    };
     const result = h('div', { class: 'challenge-result', 'aria-live': 'polite' });
     const show = (res) => {
       result.textContent = '';
       if (res.pass) {
-        result.append(h('p', { class: 'ok' }, h('b', null, 'That is it. '), ch.success || ''));
-        markChallenge(key);
-        box.classList.add('solved');
+        result.append(
+          h('p', { class: 'ok' }, h('b', null, es ? '¡Correcto! ' : 'That is it. '), ch.success || ''),
+        );
+        if (revealed)
+          result.textContent = es
+            ? 'Ya viste la solución. Reinicia y vuelve a intentarlo para registrar el logro.'
+            : 'Answer shown. Reset and rebuild it for independent credit.';
+        else {
+          markChallenge(key);
+          onPass?.();
+          box.classList.add('solved');
+        }
       } else {
-        result.append(h('ul', null, res.rows.map((r) =>
-          h('li', { class: r.ok ? 'ok' : 'no' }, h('b', null, r.name + ': '), r.text)
-        )));
+        result.append(
+          h(
+            'ul',
+            null,
+            res.rows.map((r) => h('li', { class: r.ok ? 'ok' : 'no' }, h('b', null, r.name + ': '), r.text)),
+          ),
+        );
       }
     };
-    const box = h('div', { class: 'challenge' + (progress().challenges[key] ? ' solved' : '') },
-      h('div', { class: 'challenge-goal' }, h('span', { class: 'tag' }, 'Your turn'), h('span', { html: ch.goal })),
-      h('div', { class: 'challenge-actions' },
-        h('button', { type: 'button', class: 'mbtn primary', onclick: () => show(checkChallenge(player, ch.target)) }, 'Check my beat'),
-        h('button', {
-          type: 'button', class: 'mbtn',
-          onclick: () => {
-            player.applyTracks(ch.target);
-            result.textContent = '';
-            result.append(h('p', null, 'Here is the answer. Press play, then Reset and try it yourself.'));
-          },
-        }, 'Show answer')
+    const box = h(
+      'div',
+      { class: 'challenge' },
+      h(
+        'div',
+        { class: 'challenge-goal' },
+        h('span', { class: 'tag' }, es ? 'Tu turno' : 'Your turn'),
+        h('span', { html: ch.goal }),
       ),
-      result
+      h(
+        'div',
+        { class: 'challenge-actions' },
+        DL.ui.button(es ? 'Pista' : 'Hint', hint),
+        h(
+          'button',
+          { type: 'button', class: 'mbtn primary', onclick: () => show(checkChallenge(player, ch.target, es)) },
+          es ? 'Comprobar' : 'Check my beat',
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'mbtn',
+            onclick: () => {
+              revealed = true;
+              player.applyTracks(ch.target);
+              result.textContent = '';
+              result.append(
+                h(
+                  'p',
+                  null,
+                  es
+                    ? 'Escucha la solución. Pulsa Reiniciar y vuelve a intentarlo.'
+                    : 'Here is the answer. Press play, then Reset and try it yourself.',
+                ),
+              );
+            },
+          },
+          es ? 'Ver solución' : 'Show answer',
+        ),
+      ),
+      result,
     );
+    player.el.addEventListener('edit', () => {
+      box.classList.remove('solved');
+      result.textContent = '';
+      player.grid.querySelectorAll('.different').forEach((c) => c.classList.remove('different'));
+    });
+    player.el.addEventListener('resetbeat', () => {
+      revealed = false;
+      hints = 0;
+    });
     return box;
   }
 
@@ -237,76 +373,215 @@
     const next = nextLesson();
     const started = doneCount > 0;
 
-    const hero = h('section', { class: 'hero' },
+    const hero = h(
+      'section',
+      { class: 'hero' },
       h('p', { class: 'eyebrow' }, 'A hands-on guide to drum programming'),
       h('h1', null, 'Learn how beats are built, one step at a time.'),
-      h('p', { class: 'lead' }, 'Sixteen squares, three drums and a handful of patterns explain most of the music you know. Press play, click the squares, and hear what every change does.'),
-      h('div', { class: 'hero-actions' },
-        h('a', { class: 'btn primary', href: '#/learn/' + next.id }, started ? 'Continue: ' + next.title : 'Start with lesson 1'),
-        h('a', { class: 'btn', href: '#/sandbox' }, 'Open the sandbox')
-      )
+      h(
+        'p',
+        { class: 'lead' },
+        'Sixteen squares, three drums and a handful of patterns explain most of the music you know. Press play, click the squares, and hear what every change does.',
+      ),
+      h(
+        'div',
+        { class: 'hero-actions' },
+        h(
+          'a',
+          { class: 'btn primary', href: '#/learn/' + next.id },
+          started ? 'Continue: ' + next.title : 'Start with lesson 1',
+        ),
+        h('a', { class: 'btn', href: '#/sandbox' }, 'Open the sandbox'),
+        h('a', { class: 'btn', href: '#/practice/daily' }, 'Daily challenge'),
+      ),
     );
 
     const demo = mount(DL.PATTERN_MAP.house, { sandboxLink: true });
-    const demoWrap = h('section', { class: 'home-demo' }, demo.el,
-      h('p', { class: 'caption' }, 'A classic house beat. Click squares to change it, and click a track name to mute that drum.')
+    const demoWrap = h(
+      'section',
+      { class: 'home-demo' },
+      demo.el,
+      h(
+        'p',
+        { class: 'caption' },
+        'A classic house beat. Click squares to change it, and click a track name to mute that drum.',
+      ),
     );
 
-    const doors = h('section', { class: 'doors' },
-      h('a', { class: 'door', href: '#/learn/' + next.id },
-        h('span', { class: 'door-num' }, String(DL.LESSONS.length)), h('h2', null, 'Lessons'),
-        h('p', null, 'From "what is a beat" to building your own, with playable examples and small challenges.')),
-      h('a', { class: 'door', href: '#/library' },
-        h('span', { class: 'door-num' }, String(DL.PATTERNS.length)), h('h2', null, 'Classic beats'),
-        h('p', null, 'Rock, funk, house, techno, hip-hop, trap, reggaeton, bossa nova and more, each one explained.')),
-      h('a', { class: 'door', href: '#/sandbox' },
-        h('span', { class: 'door-num' }, String(DL.INSTRUMENTS.length)), h('h2', null, 'Drums to play with'),
-        h('p', null, 'A free grid with every sound, swing, triplets and up to four bars. Save what you make.'))
+    const doors = h(
+      'section',
+      { class: 'doors' },
+      h(
+        'a',
+        { class: 'door', href: '#/learn/' + next.id },
+        h('span', { class: 'door-num' }, String(DL.LESSONS.length)),
+        h('h2', null, 'Lessons'),
+        h('p', null, 'From "what is a beat" to building your own, with playable examples and small challenges.'),
+      ),
+      h(
+        'a',
+        { class: 'door', href: '#/library' },
+        h('span', { class: 'door-num' }, String(DL.PATTERNS.length)),
+        h('h2', null, 'Classic beats'),
+        h(
+          'p',
+          null,
+          'Rock, funk, house, techno, hip-hop, trap, reggaeton, bossa nova and more, each one explained.',
+        ),
+      ),
+      h(
+        'a',
+        { class: 'door', href: '#/sandbox' },
+        h('span', { class: 'door-num' }, String(DL.INSTRUMENTS.length)),
+        h('h2', null, 'Drums to play with'),
+        h('p', null, 'A free grid with every sound, swing, triplets and up to four bars. Save what you make.'),
+      ),
     );
 
-    const outline = h('section', { class: 'outline' }, h('h2', null, 'The course'),
+    const outline = h(
+      'section',
+      { class: 'outline' },
+      h('h2', null, 'The course'),
+      h(
+        'p',
+        { class: 'meta' },
+        doneCount +
+          ' of ' +
+          DL.LESSONS.length +
+          ' lessons complete · ' +
+          Object.keys(pr.challenges).filter((k) => !k.startsWith('practice:')).length +
+          ' challenges solved',
+      ),
+      h('progress', { max: DL.LESSONS.length, value: String(doneCount), 'aria-label': 'Course progress' }),
       DL.PARTS.map((part, pi) =>
-        h('div', { class: 'outline-part' },
+        h(
+          'div',
+          { class: 'outline-part' },
           h('h3', null, 'Part ' + (pi + 1) + ': ' + part.name),
-          h('ol', { start: DL.LESSONS.findIndex((l) => l.part === part.id) + 1 },
+          h(
+            'ol',
+            { start: DL.LESSONS.findIndex((l) => l.part === part.id) + 1 },
             DL.LESSONS.filter((l) => l.part === part.id).map((l) =>
-              h('li', { class: pr.done[l.id] ? 'done' : '' },
+              h(
+                'li',
+                { class: pr.done[l.id] ? 'done' : '' },
                 h('a', { href: '#/learn/' + l.id }, l.title),
-                h('span', { class: 'outline-sum' }, l.summary))
-            )
-          )
-        )
-      )
+                h('span', { class: 'outline-sum' }, l.summary),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
 
-    view.append(hero, demoWrap, doors,
+    view.append(
+      hero,
+      demoWrap,
+      doors,
       deviceInvite('FM1 mode adds the keys to press under every beat, and FM1 notes to the lessons.'),
-      outline);
+      outline,
+    );
   }
 
   function renderBlock(b, lesson, i) {
     switch (b.t) {
-      case 'p': return h('p', { html: b.html });
-      case 'h': return h('h2', null, b.text);
-      case 'ul': return h('ul', null, b.items.map((it) => h('li', { html: it })));
-      case 'ol': return h('ol', null, b.items.map((it) => h('li', { html: it })));
-      case 'keymap': return DL.DEVICES.sloop.keymapEl();
-      case 'note': return h('aside', { class: 'note', html: b.html });
+      case 'p':
+        return h('p', { html: b.html });
+      case 'h':
+        return h('h2', null, b.text);
+      case 'ul':
+        return h(
+          'ul',
+          null,
+          b.items.map((it) => h('li', { html: it })),
+        );
+      case 'ol':
+        return h(
+          'ol',
+          null,
+          b.items.map((it) => h('li', { html: it })),
+        );
+      case 'keymap':
+        return DL.DEVICES.sloop.keymapEl();
+      case 'note':
+        return h('aside', { class: 'note', html: b.html });
       case 'table':
-        return h('div', { class: 'table-wrap' }, h('table', null,
-          h('thead', null, h('tr', null, b.head.map((c) => h('th', null, c)))),
-          h('tbody', null, b.rows.map((r) => h('tr', null, r.map((c) => h('td', null, c)))))
-        ));
+        return h(
+          'div',
+          { class: 'table-wrap' },
+          h(
+            'table',
+            null,
+            h(
+              'thead',
+              null,
+              h(
+                'tr',
+                null,
+                b.head.map((c) => h('th', null, c)),
+              ),
+            ),
+            h(
+              'tbody',
+              null,
+              b.rows.map((r) =>
+                h(
+                  'tr',
+                  null,
+                  r.map((c) => h('td', null, c)),
+                ),
+              ),
+            ),
+          ),
+        );
       case 'beat': {
         const isRef = typeof b.def === 'string';
         const def = isRef ? DL.PATTERN_MAP[b.def] : b.def;
         if (!def) return h('p', null, 'Missing beat: ' + b.def);
-        const pl = mount(def, Object.assign({ sandboxLink: isRef }, b.opts || {}));
+        const pl = mount(def, Object.assign({ es: DL.course.es, sandboxLink: true }, b.opts || {}));
+        const comparisons = {
+          'Kick on 1 and 3': 'Add the "& of 3"',
+          'Flat sixteenths': 'Shaped sixteenths',
+          'Hats on eighths': 'Hats on sixteenths',
+          Square: 'Anticipated',
+          'Quarter notes': 'Eighth notes',
+        };
+        const other = lesson.blocks.find(
+          (x) => x.t === 'beat' && x.def.name && x.def.name === comparisons[def.name],
+        );
+        if (other) DL.compare(pl, other.def);
+        if (isRef && !b.challenge) {
+          DL.build(pl);
+          const related = DL.catalogue.related(def);
+          if (related.length) DL.compare(pl, related[0].other);
+        }
+        if (def.name === 'Swing test') DL.compare(pl, { ...def, name: 'Swing at 67%', swing: 67 });
+        const es = DL.course.es;
+        if (b.sound) DL.soundLab(pl, b.sound, es);
+        if (es) DL.es.player(pl);
         const fig = h('figure', { class: 'exhibit' }, pl.el);
-        if (b.challenge) pl.el.append(challengeEl(pl, b.challenge, lesson.id + ':' + i));
+        if (b.challenge) {
+          const challenge = challengeEl(
+            pl,
+            es
+              ? {
+                  ...b.challenge,
+                  es: true,
+                  goal: DL.course.goals[lesson.index],
+                  success: 'Escucha una vuelta y crea una variación.',
+                }
+              : b.challenge,
+            lesson.id + ':' + i,
+          );
+          pl.el.append(challenge);
+        }
         if (b.caption || isRef) {
           const cap = h('figcaption', { html: b.caption || '' });
-          if (isRef) cap.append(' ', h('a', { href: '#/beat/' + def.id, class: 'more' }, 'How it is built'));
+          if (isRef)
+            cap.append(
+              ' ',
+              h('a', { href: '#/beat/' + def.id, class: 'more' }, es ? 'Cómo se construye' : 'How it is built'),
+            );
           fig.append(cap);
         }
         return fig;
@@ -316,28 +591,47 @@
   }
 
   function renderLearn(id) {
-    const lesson = DL.LESSON_MAP[id];
+    const lesson = Object.hasOwn(DL.LESSON_MAP, id) && DL.LESSON_MAP[id];
     if (!lesson) {
       location.replace('#/learn/' + nextLesson().id);
       return;
     }
-    document.title = lesson.title + ' · Drum Lab';
+    const { es, title, part: partName } = DL.course;
+    document.title = title(lesson) + ' · Drum Lab';
     const pr = progress();
     const partIndex = DL.PARTS.findIndex((p) => p.id === lesson.part);
 
-    const toc = h('details', { class: 'toc' }, h('summary', null, 'All lessons'),
+    const toc = h(
+      'details',
+      { class: 'toc' },
+      h('summary', null, es ? 'Todas las lecciones' : 'All lessons'),
       DL.PARTS.map((part, pi) =>
-        h('div', { class: 'toc-part' },
-          h('h3', null, 'Part ' + (pi + 1) + ' · ' + part.name),
-          h('ol', null, DL.LESSONS.filter((l) => l.part === part.id).map((l) =>
-            h('li', null, h('a', {
-              href: '#/learn/' + l.id,
-              class: (l.id === lesson.id ? 'current ' : '') + (pr.done[l.id] ? 'done' : ''),
-              'aria-current': l.id === lesson.id ? 'page' : null,
-            }, h('span', { class: 'toc-n' }, String(l.index + 1)), l.title))
-          ))
-        )
-      )
+        h(
+          'div',
+          { class: 'toc-part' },
+          h('h3', null, (es ? 'Parte ' : 'Part ') + (pi + 1) + ' · ' + partName(part)),
+          h(
+            'ol',
+            null,
+            DL.LESSONS.filter((l) => l.part === part.id).map((l) =>
+              h(
+                'li',
+                null,
+                h(
+                  'a',
+                  {
+                    href: '#/learn/' + l.id,
+                    class: (l.id === lesson.id ? 'current ' : '') + (pr.done[l.id] ? 'done' : ''),
+                    'aria-current': l.id === lesson.id ? 'page' : null,
+                  },
+                  h('span', { class: 'toc-n' }, String(l.index + 1)),
+                  title(l),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
     const mq = window.matchMedia('(min-width: 900px)');
     const syncToc = () => {
@@ -349,28 +643,57 @@
 
     const prev = DL.LESSONS[lesson.index - 1];
     const next = DL.LESSONS[lesson.index + 1];
-    const article = h('article', { class: 'lesson prose' },
-      h('p', { class: 'eyebrow' }, 'Part ' + (partIndex + 1) + ' · ' + DL.PARTS[partIndex].name + ' · Lesson ' + (lesson.index + 1) + ' of ' + DL.LESSONS.length),
-      h('h1', null, lesson.title),
-      h('p', { class: 'lead' }, lesson.summary),
-      lesson.blocks.map((b, i) => renderBlock(b, lesson, i)),
-      lesson.id === 'device' ? deviceInvite('Turn on FM1 mode and this page fills in with the exact buttons.') : null,
+    const article = h(
+      'article',
+      { class: 'lesson prose', lang: es ? 'es' : 'en' },
+      DL.course.selector(),
+      h(
+        'p',
+        { class: 'eyebrow' },
+        (es ? 'Parte ' : 'Part ') +
+          (partIndex + 1) +
+          ' · ' +
+          partName(DL.PARTS[partIndex]) +
+          (es ? ' · Lección ' : ' · Lesson ') +
+          (lesson.index + 1) +
+          (es ? ' de ' : ' of ') +
+          DL.LESSONS.length,
+      ),
+      h('h1', null, title(lesson)),
+      h('p', { class: 'lead' }, es ? DL.course.spanish[lesson.index][1] : lesson.summary),
+      lesson.blocks.map((b, i) => renderBlock(es ? DL.es.translate(lesson, b, i) : b, lesson, i)),
+      DL.course.exercise(lesson, (b) => renderBlock(b, lesson, 'extra')),
+      lesson.id === 'device' && !es
+        ? deviceInvite('Turn on FM1 mode and this page fills in with the exact buttons.')
+        : null,
       // Notes for each device, shown only while that device is switched on.
       Object.keys(DL.DEVICES).map((id) => {
         const dev = DL.DEVICES[id];
-        const notes = dev.lessonNotes[lesson.id];
+        const notes = es ? DL.es.device(dev, lesson) : dev.lessonNotes[lesson.id];
         if (!notes) return null;
-        return h('section', { class: 'device-notes', 'data-device': id },
+        return h(
+          'section',
+          { class: 'device-notes', 'data-device': id },
           h('p', { class: 'device-notes-tag' }, h('span', { class: 'tag' }, dev.short), dev.label),
-          notes.map((b) => renderBlock(b, lesson, -1))
+          notes.map((b) => renderBlock(b, lesson, -1)),
         );
       }),
-      h('nav', { class: 'lesson-nav' },
-        prev ? h('a', { class: 'btn', href: '#/learn/' + prev.id }, '← ' + prev.title) : h('span'),
+      h(
+        'nav',
+        { class: 'lesson-nav' },
+        prev ? h('a', { class: 'btn', href: '#/learn/' + prev.id }, '← ' + title(prev)) : h('span'),
         next
-          ? h('a', { class: 'btn primary', href: '#/learn/' + next.id, onclick: () => markDone(lesson.id) }, 'Next: ' + next.title + ' →')
-          : h('a', { class: 'btn primary', href: '#/sandbox', onclick: () => markDone(lesson.id) }, 'Finish and open the sandbox →')
-      )
+          ? h(
+              'a',
+              { class: 'btn primary', href: '#/learn/' + next.id, onclick: () => markDone(lesson.id) },
+              (es ? 'Siguiente · ' : 'Next · ') + title(next) + ' →',
+            )
+          : h(
+              'a',
+              { class: 'btn primary', href: '#/practice/13', onclick: () => markDone(lesson.id) },
+              es ? 'Proyecto final →' : 'Start the final project →',
+            ),
+      ),
     );
     view.append(h('div', { class: 'learn' }, toc, article));
   }
@@ -378,220 +701,161 @@
   function renderLibrary() {
     document.title = 'Beat library · Drum Lab';
     const list = h('div', { class: 'library-list' });
+    const filters = DL.catalogue.filters(
+      () => draw(),
+      () => {
+        libraryGenre = 'all';
+      },
+    );
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by style' });
     const draw = () => {
       DL.transport.stop();
       list.textContent = '';
-      chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === libraryGenre ? 'true' : 'false'));
+      chips
+        .querySelectorAll('button')
+        .forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === libraryGenre ? 'true' : 'false'));
       DL.GENRES.filter((g) => libraryGenre === 'all' || g.id === libraryGenre).forEach((g) => {
-        list.append(h('section', { class: 'library-genre' },
-          h('h2', null, g.name),
-          h('div', { class: 'card-grid' }, DL.PATTERNS.filter((p) => p.genre === g.id).map(beatCard))
-        ));
+        const group = DL.PATTERNS.filter((p) => p.genre === g.id && filters.match(p));
+        if (!group.length) return;
+        list.append(
+          h(
+            'section',
+            { class: 'library-genre' },
+            h('h2', null, g.name),
+            h('div', { class: 'card-grid' }, group.map(beatCard)),
+          ),
+        );
       });
+      filters.update(list.querySelectorAll('.beat-card').length, libraryGenre !== 'all');
+      if (!list.children.length) list.append(DL.ui.note('No matching beats. Try clearing a filter.'));
     };
     [{ id: 'all', name: 'All styles' }].concat(DL.GENRES).forEach((g) => {
-      chips.append(h('button', {
-        type: 'button', class: 'chip', 'data-g': g.id,
-        onclick: () => {
-          libraryGenre = g.id;
-          draw();
-        },
-      }, g.name));
+      chips.append(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'chip',
+            'data-g': g.id,
+            onclick: () => {
+              libraryGenre = g.id;
+              draw();
+            },
+          },
+          g.name,
+        ),
+      );
     });
     view.append(
-      h('header', { class: 'page-head' },
+      h(
+        'header',
+        { class: 'page-head' },
         h('h1', null, 'Beat library'),
-        h('p', { class: 'lead' }, DL.PATTERNS.length + ' classic drum patterns. Press play to preview one, or open it to see how it is built and change it.')
+        h(
+          'p',
+          { class: 'lead' },
+          DL.PATTERNS.length +
+            ' classic drum patterns. Press play to preview one, or open it to see how it is built and change it.',
+        ),
       ),
-      chips, list
+      filters.el,
+      chips,
+      DL.catalogue.tree(),
+      list,
     );
     draw();
   }
 
   function renderBeat(id) {
-    const def = DL.PATTERN_MAP[id];
+    const def = Object.hasOwn(DL.PATTERN_MAP, id) && DL.PATTERN_MAP[id];
     if (!def) {
       location.replace('#/library');
       return;
     }
     document.title = def.name + ' · Drum Lab';
-    const pl = mount(def, { kitSelect: true, stepNumbers: (def.spb || 4) <= 4, sandboxLink: true, deviceOpen: true });
+    const pl = mount(def, {
+      kitSelect: true,
+      stepNumbers: (def.spb || 4) <= 4,
+      sandboxLink: true,
+      deviceOpen: true,
+    });
+    const related = DL.catalogue.related(def);
+    DL.build(pl);
+    if (related.length) DL.compare(pl, related[0].other);
+    else {
+      const variation = M.fromDef(def);
+      const [id, track] =
+        Object.entries(variation.tracks).find(([, a]) => a.includes(0)) || Object.entries(variation.tracks)[0];
+      const last = track.lastIndexOf(0);
+      if (last >= 0) track[last] = 2;
+      else track[track.length - 1] = 0;
+      variation.name = DL.INST[id].name + ' variation';
+      variation.id = null;
+      DL.compare(pl, M.toDef(variation));
+    }
     const siblings = DL.PATTERNS.filter((p) => p.genre === def.genre);
     const at = siblings.indexOf(def);
-    const prev = siblings[at - 1], next = siblings[at + 1];
+    const prev = siblings[at - 1],
+      next = siblings[at + 1];
     const lessons = DL.LESSONS.filter((l) => l.blocks.some((b) => b.t === 'beat' && b.def === id));
 
     view.append(
-      h('article', { class: 'beat-page prose' },
+      h(
+        'article',
+        { class: 'beat-page prose' },
         h('p', { class: 'eyebrow' }, h('a', { href: '#/library' }, 'Beat library'), ' · ' + genreName(def.genre)),
         h('h1', null, def.name),
         h('p', { class: 'lead' }, def.blurb),
         pl.el,
         h('h2', null, 'How it is built'),
-        h('ul', null, def.notes.map((n) => h('li', null, n))),
-        h('p', { class: 'meta' }, 'Step numbers count from 1 to ' + (def.spb || 4) * (def.beats || 4) + ' inside each bar, like the buttons on a step sequencer.'),
-        lessons.length
-          ? h('p', null, 'Explained in: ', lessons.map((l, i) => [i ? ', ' : '', h('a', { href: '#/learn/' + l.id }, l.title)]))
+        h(
+          'ul',
+          null,
+          def.notes.map((n) => h('li', null, n)),
+        ),
+        h(
+          'p',
+          { class: 'meta' },
+          'Step numbers count from 1 to ' +
+            (def.spb || 4) * (def.beats || 4) +
+            ' inside each bar, like the buttons on a step sequencer.',
+        ),
+        DL.catalogue.listen[id]
+          ? h('aside', { class: 'note' }, h('b', null, 'Listen for it · '), DL.catalogue.listen[id])
           : null,
-        h('nav', { class: 'lesson-nav' },
+        related.length
+          ? h(
+              'section',
+              null,
+              h('h2', null, 'Related beats'),
+              related.map(({ other, changes }) =>
+                h(
+                  'p',
+                  null,
+                  h('a', { href: '#/beat/' + other.id }, other.name),
+                  ' · ',
+                  changes.slice(0, 2).join(', '),
+                  changes.length > 2 ? ' and ' + (changes.length - 2) + ' more differences' : '',
+                ),
+              ),
+            )
+          : null,
+        lessons.length
+          ? h(
+              'p',
+              null,
+              'Explained in: ',
+              lessons.map((l, i) => [i ? ', ' : '', h('a', { href: '#/learn/' + l.id }, l.title)]),
+            )
+          : null,
+        h(
+          'nav',
+          { class: 'lesson-nav' },
           prev ? h('a', { class: 'btn', href: '#/beat/' + prev.id }, '← ' + prev.name) : h('span'),
-          next ? h('a', { class: 'btn', href: '#/beat/' + next.id }, next.name + ' →') : h('span')
-        )
-      )
-    );
-  }
-
-  function renderSandbox(arg) {
-    document.title = 'Sandbox · Drum Lab';
-    const blank = { name: 'My beat', bpm: 110, kit: 'electro', tracks: {} };
-    let def = arg ? M.decode(arg) : null;
-    if (arg && !def) toast('That link could not be read, starting fresh');
-    if (!def) def = DL.store.get('sandbox', null) || blank;
-
-    const save = (p) => DL.store.set('sandbox', M.toDef(p));
-    const pl = mount(def, { allTracks: true, kitSelect: true, stepNumbers: true, reset: false, deviceOpen: true, onChange: save });
-
-    const nameIn = h('input', {
-      type: 'text', class: 'field', maxlength: 60, value: pl.pattern.name, 'aria-label': 'Beat name',
-      oninput: (e) => {
-        pl.pattern.name = e.target.value || 'Untitled beat';
-        pl.nameEl.textContent = pl.pattern.name;
-        save(pl.pattern);
-      },
-    });
-
-    const select = (label, options, onchange) => {
-      const el = h('select', { class: 'field', onchange: (e) => onchange(e.target.value) },
-        options.map((o) => h('option', { value: o[0] }, o[1])));
-      return { el, wrap: h('label', { class: 'field-wrap' }, h('span', null, label), el) };
-    };
-    const grid = select('Grid', [['4', 'Sixteenths (4 per beat)'], ['3', 'Triplets (3 per beat)'], ['8', '32nds (8 per beat)']],
-      (v) => resize(+v, pl.pattern.beats, pl.pattern.bars));
-    const beats = select('Beats per bar', [['4', '4'], ['3', '3']], (v) => resize(pl.pattern.spb, +v, pl.pattern.bars));
-    const bars = select('Bars', [['1', '1'], ['2', '2'], ['4', '4']], (v) => resize(pl.pattern.spb, pl.pattern.beats, +v));
-
-    function resize(spb, nb, nbars) {
-      M.resize(pl.pattern, spb, nb, nbars);
-      pl.setPattern(pl.pattern);
-    }
-    function syncFields() {
-      const p = pl.pattern;
-      nameIn.value = p.name;
-      grid.el.value = String(p.spb);
-      beats.el.value = String(p.beats);
-      bars.el.value = String(p.bars);
-    }
-    function load(d) {
-      pl.setPattern(M.fromDef(d));
-      syncFields();
-    }
-
-    const start = h('select', {
-      class: 'field', 'aria-label': 'Start from a classic beat',
-      onchange: (e) => {
-        const v = e.target.value;
-        if (v === 'blank') load(blank);
-        else if (DL.PATTERN_MAP[v]) load(DL.PATTERN_MAP[v]);
-        e.target.value = '';
-      },
-    },
-      h('option', { value: '' }, 'Choose…'),
-      h('option', { value: 'blank' }, 'Empty grid'),
-      DL.GENRES.map((g) => h('optgroup', { label: g.name },
-        DL.PATTERNS.filter((p) => p.genre === g.id).map((p) => h('option', { value: p.id }, p.name))))
-    );
-
-    /* saved beats */
-    const savedList = h('div', { class: 'saved-list' });
-    const drawSaved = () => {
-      const saved = DL.store.get('saved', []);
-      savedList.textContent = '';
-      if (!saved.length) {
-        savedList.append(h('p', { class: 'meta' }, 'Nothing saved yet. Beats you save are kept in this browser.'));
-        return;
-      }
-      saved.forEach((s, i) => {
-        savedList.append(h('div', { class: 'saved-item' },
-          h('div', { class: 'saved-art', html: miniGrid(s) }),
-          h('div', { class: 'saved-name' }, h('b', null, s.name), h('span', { class: 'meta' }, feelText(s))),
-          h('button', { type: 'button', class: 'btn small', onclick: () => load(s) }, 'Load'),
-          h('button', {
-            type: 'button', class: 'btn small', 'aria-label': 'Delete ' + s.name,
-            onclick: () => {
-              const cur = DL.store.get('saved', []);
-              cur.splice(i, 1);
-              DL.store.set('saved', cur);
-              drawSaved();
-            },
-          }, 'Delete')
-        ));
-      });
-    };
-
-    const actions = h('div', { class: 'sandbox-actions' },
-      h('button', {
-        type: 'button', class: 'btn primary',
-        onclick: () => {
-          const saved = DL.store.get('saved', []);
-          const d = M.toDef(pl.pattern);
-          const at = saved.findIndex((s) => s.name === d.name);
-          if (at >= 0) saved[at] = d;
-          else saved.unshift(d);
-          DL.store.set('saved', saved);
-          drawSaved();
-          toast(at >= 0 ? 'Updated "' + d.name + '"' : 'Saved "' + d.name + '"');
-        },
-      }, 'Save beat'),
-      h('button', {
-        type: 'button', class: 'btn',
-        onclick: () => copyText(location.href.split('#')[0] + '#/sandbox/' + M.encode(pl.pattern), 'Link copied'),
-      }, 'Copy link'),
-      h('button', { type: 'button', class: 'btn', onclick: () => copyText(M.toText(pl.pattern), 'Copied as text') }, 'Copy as text'),
-      h('button', {
-        type: 'button', class: 'btn',
-        onclick: () => {
-          const p = pl.pattern;
-          if (!Object.keys(p.tracks).some((id) => p.tracks[id].some(Boolean))) return toast('Nothing to save yet');
-          // General MIDI drum notes, or the device's own layout when one is switched on.
-          const dev = DL.device.current;
-          toast('Saved ' + DL.midi.download(p, dev ? dev.noteMap(p) : null));
-        },
-      }, 'Download MIDI'),
-      h('button', {
-        type: 'button', class: 'btn',
-        onclick: () => {
-          const p = pl.pattern;
-          Object.keys(p.tracks).forEach((id) => p.tracks[id].fill(0));
-          pl.setPattern(p);
-        },
-      }, 'Clear')
-    );
-
-    view.append(
-      h('header', { class: 'page-head' },
-        h('h1', null, 'Sandbox'),
-        h('p', { class: 'lead' }, 'Every drum, any grid. Start from nothing or from a classic, and change it until it is yours.')
+          next ? h('a', { class: 'btn', href: '#/beat/' + next.id }, next.name + ' →') : h('span'),
+        ),
       ),
-      h('div', { class: 'sandbox-setup' },
-        h('label', { class: 'field-wrap grow' }, h('span', null, 'Name'), nameIn),
-        h('label', { class: 'field-wrap' }, h('span', null, 'Start from'), start),
-        grid.wrap, beats.wrap, bars.wrap
-      ),
-      pl.el,
-      actions,
-      h('ul', { class: 'tips' },
-        h('li', null, 'Click a square to add or remove a hit. With a mouse you can drag across several.'),
-        h('li', null, 'Choose Accent or Ghost under the grid to draw loud and soft hits.'),
-        h('li', null, 'Click a drum name to mute it. Press the space bar to play and stop.'),
-        h('li', null, 'Going from 1 bar to 2 or 4 copies what you have, ready for a variation.'),
-        h('li', null, 'Download MIDI saves the beat as a drum file for a DAW or a drum machine. Swing is not written into the file.')
-      ),
-      h('section', { class: 'saved' }, h('h2', null, 'Saved beats'), savedList)
     );
-    syncFields();
-    drawSaved();
-    if (arg && def) save(pl.pattern);
   }
 
   /* ---------- router ---------- */
@@ -612,9 +876,11 @@
     if (name === 'learn') renderLearn(arg);
     else if (name === 'library') renderLibrary();
     else if (name === 'beat') renderBeat(arg);
-    else if (name === 'sandbox') renderSandbox(arg);
+    else if (name === 'sandbox') DL.workspace({ view, mount, arg, copyText, cleanups, miniGrid });
+    else if (name === 'practice') DL.practice.practice({ view, mount, arg, challengeEl, cleanups });
     else renderHome();
     window.scrollTo(0, 0);
+    view.focus({ preventScroll: true });
   }
 
   // Space bar plays or stops, unless you are typing or on a control.
@@ -629,6 +895,35 @@
     else DL.transport.play(players.includes(DL.transport.last) ? DL.transport.last : players[0]);
   });
 
+  DL.route = route;
+  document.querySelector('.skip').addEventListener('click', (e) => {
+    e.preventDefault();
+    view.focus();
+    window.scrollTo(0, 0);
+  });
+  const dock = h('aside', { class: 'dock', hidden: true });
+  document.body.append(dock);
+  document.addEventListener('transportchange', () => {
+    const pl = DL.transport.source;
+    dock.hidden = !pl;
+    if (!pl) return;
+    dock.replaceChildren(
+      DL.ui.button('Stop', () => DL.transport.stop()),
+      pl.el
+        ? DL.ui.button('Back to grid', () => pl.el.scrollIntoView({ block: 'center' }))
+        : h('span', null, 'Playing'),
+      pl.fixedTempo
+        ? null
+        : DL.ui.slider('BPM', 40, 220, pl.pattern.bpm, (v) => {
+            pl.pattern.bpm = v;
+            pl.sync?.();
+            pl.changed?.();
+          }),
+    );
+  });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => console.info('Offline mode unavailable.'));
+  }
   window.addEventListener('hashchange', route);
   route();
 })();

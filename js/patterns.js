@@ -211,7 +211,7 @@
         toml: '...x ..x. .x.. x..x',
         clap: BACKBEAT,
         ohh: OFFBEAT,
-        chh: 'o.oo o.oo o.oo o.oo',
+        chh: 'o..o o..o o..o o..o',
         kick: FOUR_FLOOR,
       },
       blurb: 'Faster and harder than house. A low tom repeating every three steps creates a rolling loop against the kick.',
@@ -397,9 +397,9 @@
     {
       id: 'one-drop', name: 'Reggae one drop', genre: 'latin', bpm: 146, kit: 'live',
       tracks: { rim: '.... .... x... ....', chh: 'x.x. X.x. x.x. X.x.', kick: '.... .... x... ....' },
-      blurb: 'Nothing on beat 1. Kick and rim land together on beat 3, turning the usual rock logic upside down.',
+      blurb: 'No kick or rim on beat 1. Kick and rim land together on beat 3, turning the usual rock logic upside down.',
       notes: [
-        'Beat 1 is empty. That is the "drop".',
+        'The kick skips beat 1. That is the "drop".',
         'Kick and rim click together on beat 3.',
         'Hats play eighth notes with accents on 2 and 4, where the guitar skank would be.',
         'Feel it at half speed: it sways rather than drives.',

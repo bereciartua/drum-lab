@@ -1,6 +1,5 @@
-/* Drum Lab: drum sounds made from scratch with the Web Audio API.
- * No samples: every hit is a few oscillators and filtered noise, in the spirit
- * of classic analog drum machines.
+/* Web Audio synthesizer with optional local one-shot samples.
+ * Built-in kits use oscillators and filtered noise.
  */
 (function () {
   'use strict';
@@ -292,10 +291,34 @@
       chain(n, filter('bandpass', 6500, 1.2), g, master);
     }
 
+    function sample(inst, buffer, t, v, m) {
+      const voice = ctx.createBufferSource();
+      voice.buffer = buffer;
+      const rate = 2 ** ((m.pitch || 0) / 12);
+      voice.playbackRate.value = rate;
+      const dur = buffer.duration / rate * Math.min(1, m.decay || 1);
+      const out = gain(1);
+      if (inst === 'kick') {
+        chokeAt(kickChoke, t);
+        kickChoke = out;
+      }
+      if (inst === 'ohh' || inst === 'chh') {
+        chokeAt(hatChoke, t);
+        hatChoke = inst === 'ohh' ? out : null;
+      }
+      const envelope = gain(v);
+      envelope.gain.setValueAtTime(v, t + Math.max(0, dur - .006));
+      envelope.gain.linearRampToValueAtTime(0, t + dur);
+      chain(voice, envelope, out, master);
+      voice.start(t);
+      voice.stop(t + dur);
+    }
     function trigger(inst, t, v, kitId, m) {
       if (!ctx) return;
       const kit = KITS[kitId] || KITS.electro;
       master = output(m);
+      const buffer = m?.sample && DL.samples?.bank.get(m.sample)?.buffer;
+      if (buffer) return sample(inst, buffer, t, v, m);
       pitch = 2 ** ((m?.pitch || 0) / 12) * (kit.tune || 1);
       length = (m?.decay || 1) * (kit.tail || 1);
       if (kitId === 'raw') v *= 0.92 + 0.16 * Math.random();

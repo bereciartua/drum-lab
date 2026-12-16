@@ -31,6 +31,9 @@
       feel = h('div'),
       barControls = h('div');
     const editor = h('div', null, controls);
+    const velocity = DL.composer.velocity(pl, () => target);
+    const samples = DL.clips.samples(pl);
+    const loop = DL.clips.loop(pl, loadSection);
     const pickDrum = label('Drum', track);
     const settings = row(label('Rows on the grid', view));
     const mixerTrack = select('Mixer drum', options, target, (v) => {
@@ -180,6 +183,8 @@
     pl.el.addEventListener('dispose', () => document.removeEventListener('keydown', playKey));
     function refresh() {
       visible();
+      velocity.refresh();
+      if (!samples.hidden) samples.refresh();
       pl.visuals.render();
       pl.updateFlags?.();
       mixerTrack.value = target;
@@ -574,13 +579,16 @@
     pl.el.addEventListener('dispose', () => document.removeEventListener('transportchange', syncRecord));
     devices.append(midiRecord);
     return {
+      velocity,
       edit: [
         ['Drum rows', editor, () => drumIn(editor)],
+        ['Velocity', velocity, () => drumIn(velocity)],
         ['One hit', hitPage, () => drumIn(hitPage)],
         ['Make a rhythm', rhythmPage, () => drumIn(rhythmPage)],
       ],
       sound: [
         ['Mixer', mix, refresh],
+        ['Samples', samples, samples.refresh],
         ['Timing & bass', feel],
       ],
       live: [
@@ -591,8 +599,11 @@
       barControls,
       files,
       importer,
+      loop,
       teacher: DL.practice.teacher(pl, copyText),
       toolChanged() {
+        if (samples.hidden) samples.stop();
+        if (loop.hidden) loop.stop();
         if (hitPage.hidden) {
           pl.inspectStep = null;
           markStep();

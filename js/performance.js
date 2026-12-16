@@ -1,67 +1,9 @@
 (function (DL) {
   const {
     h,
-    ui: { button, select, label, row, note, slider },
+    ui: { button, row, note, slider },
   } = DL;
   const keys = ['A', 'B', 'C', 'D'];
-  function song(chain, arrange) {
-    const names = ['Intro', 'Verse', 'Chorus', 'Outro'];
-    const pick = select(
-      'Song section',
-      keys.map((k, i) => [k, names[i] + ' · ' + k]),
-    );
-    const times = select('Repeats', [1, 2, 3, 4, 6, 8]);
-    const blocks = h('div', { class: 'song-blocks' });
-    function write(value) {
-      if (value.length > 32 || !value.length) return DL.toast('Use between 1 and 32 loops');
-      chain.value = value;
-      chain.dispatchEvent(new Event('input'));
-      if (!arrange.checked) arrange.click();
-    }
-    function draw() {
-      const seq = [...chain.value];
-      blocks.replaceChildren(
-        ...seq.map((k, i) => {
-          function move(j) {
-            const copy = seq.slice();
-            [copy[i], copy[j]] = [copy[j], copy[i]];
-            write(copy.join(''));
-          }
-          const left = button('←', () => move(i - 1)),
-            right = button('→', () => move(i + 1)),
-            remove = button('×', () => write(seq.filter((_, n) => i !== n).join('')));
-          [left, right, remove].forEach((b, n) =>
-            b.setAttribute('aria-label', ['Move left', 'Move right', 'Remove'][n] + ' · loop ' + (i + 1)),
-          );
-          left.disabled = !i;
-          right.disabled = i === seq.length - 1;
-          remove.disabled = seq.length < 2;
-          return h(
-            'div',
-            { class: 'song-loop' },
-            h('b', null, i + 1 + ' · ' + names[keys.indexOf(k)]),
-            row(left, right, remove),
-          );
-        }),
-      );
-    }
-    const piece = () => pick.value.repeat(+times.value);
-    chain.addEventListener('input', draw);
-    chain.addEventListener('blur', draw);
-    const el = DL.ui.details(
-      'Song builder',
-      row(
-        pick,
-        label('Repeats', times),
-        button('Start sequence', () => write(piece())),
-        button('Append', () => write(chain.value + piece())),
-      ),
-      blocks,
-    );
-    el.addEventListener('toggle', draw);
-    el.refresh = draw;
-    return el;
-  }
   function stage(pl, getProject, fill, record, order) {
     const dialog = h('dialog', { class: 'stage', 'aria-label': 'Performance mode' });
     const status = h('output'),
@@ -161,5 +103,5 @@
       refresh();
     });
   }
-  DL.performance = { song, stage };
+  DL.performance = { stage };
 })(globalThis.DL);

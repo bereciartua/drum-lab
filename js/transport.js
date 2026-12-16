@@ -100,6 +100,7 @@
     const ctx = DL.audio.ensure();
     if (!ctx) return DL.toast('Audio unavailable in this browser');
     src = DL.transport.last = source;
+    source.playTime = null;
     step = null;
     round = 0;
     pattern = source.pattern;

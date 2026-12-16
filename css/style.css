@@ -937,10 +937,6 @@ html[data-device="cycles"] .device-notes[data-device="cycles"] { display:block; 
 .stage-pads>div { display:grid; gap:3px; }
 .stage .strike { height:clamp(68px,16vh,180px); font-size:1rem; white-space:normal; background:var(--m-line);touch-action:none; }
 .stage .lit .strike,.stage .strike:active { background:var(--b2); color:var(--m-bg); }
-.song-blocks { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-.song-loop { border:1px solid var(--line); padding:6px; border-radius:8px;font: .78rem var(--mono); }
-.song-loop .tools-row { gap:3px; margin:4px 0 0; }
-.song-loop button { padding:6px; }
 
 .stage .mbtn,.machine-pads .mbtn { justify-content:center; }
 .stage .hint { color:var(--m-ink2); }

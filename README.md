@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Learn how drum beats are built, one step at a time.</b><br>
-  23 lessons, 58 beats and studies, 14 practice activities and a step sequencer in your browser.
+  23 lessons, 58 beats and studies, 14 practice activities, a polyrhythm playground and a step sequencer.
 </p>
 
 <p align="center">
@@ -41,8 +41,8 @@ Drum Lab remembers your choice in this browser.
 
 - **No music background needed.** The course starts at "what is a beat" and
   explains every term as it comes up.
-- **Nothing to install, no account.** It is one web page. Every sound is
-  synthesized in the browser, so there are no samples to download.
+- **Nothing to install, no account.** The built-in kits synthesize every hit
+  in the browser. You can also use your own samples or transcribe a drum loop locally.
 - **Play and edit every example.** Reset a lesson or library beat, or open
   your version in the sandbox to keep working on it.
 - **Made for real machines.** The grid is the same one a hardware step
@@ -269,6 +269,81 @@ Choose a tool below the grid. **All tools** returns to the menu. Orange buttons 
 - **Arrange a song** chains sections A–D. Select an unused letter to copy your loop, edit the copy and try AAAB with **Play sequence** checked. **Song builder** adds and reorders repeated sections.
 - Open **Play live → Pads → Performance mode** for large pads, mutes, recording, fills, a temporary tempo and queued section changes. Recording is restricted to the section selected in the editor.
 
+#### Draw dynamics
+
+In [Sandbox](https://bereciartua.github.io/drum-lab/#/sandbox), start from
+**Sixteenth-note funk** and open **Edit beat → Velocity**. Select **Closed hat**
+and try a high bar on every fourth step with softer hits in between.
+The numbers are MIDI velocities from 1 to 127. Raising an empty step adds
+a hit. Zero removes it. Use ↑ and ↓ to adjust a value or ← and → to change
+steps. **Reset velocities** clears loudness overrides for the selected drum
+and bar. Use **Undo** to recover deleted hits.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/velocity-dark.png">
+  <img src="docs/img/velocity-light.png" alt="Sixteen draggable closed-hat velocity bars with louder downbeats and quieter steps between them" width="100%">
+</picture>
+
+#### Arrange a song
+
+Open **Arrange a song → Sections**. Create A, then select B to copy it and
+change the ending. In **Song builder**, choose a section, give it a label
+and set how often it repeats. **Start sequence** replaces the order.
+**Append** adds more loops, up to 32. Drag a block, use its buttons or
+focus its heading and press ← or → to reorder.
+
+Each block spans the number of bars in that section. Repeated letters share
+the same pattern and label. Unused letters play A. Choose **Full pattern**
+under **Loop & speed** before pressing **Play song**. The cursor follows
+the current step in the timeline and overview.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/timeline-dark.png">
+  <img src="docs/img/timeline-light.png" alt="A six-bar arrangement with an intro, two verses, two choruses and a fill" width="100%">
+</picture>
+
+#### Bring your own sounds
+
+Open **Mixer → Samples**, choose a drum and import a short recording.
+Adjust the start and end of the waveform, preview the selection, then
+**Save and assign**. A sample can last up to five seconds. Reuse it from
+the sample library on another row or section. **Use kit sound** removes
+one assignment. **Delete sample** removes the audio from the library,
+so every project using it falls back to its kit.
+
+<details>
+  <summary>See a snare trimmed to 370 milliseconds</summary>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/samples-dark.png">
+    <img src="docs/img/samples-light.png" alt="The snare waveform with trim boundaries at 495 and 865 milliseconds, preview and assignment controls" width="100%">
+  </picture>
+</details>
+
+#### Turn a drum recording into an editable grid
+
+Open **My beats → Transcribe audio** and choose **Try demo loop** or import
+one to four complete bars of a 4/4 drum loop. Both audio importers accept
+browser-decodable files such as WAV or MP3 up to 12 MB and 30 seconds.
+
+1. Trim from the first downbeat to the end of the final bar.
+2. Check the estimated bar count and tempo. If the pulse sounds twice as
+   fast or slow, change the bar count. Adjust sensitivity to find quieter hits.
+3. Compare **Preview selection** with **Play detected beat**. Toggle steps
+   to correct the suggested kick, snare and closed hat parts.
+4. Choose **Use in this section** to replace the current grid. Undo restores
+   the previous section.
+
+The detector looks for sudden changes in three frequency bands and snaps
+hits to sixteenth notes. It works best on isolated, steady drum loops.
+Overlapping sounds can hide a hit or trigger the wrong drum. Swing, vocals
+and long reverbs can reduce accuracy. Set the trim, sensitivity, bars and
+tempo before correcting steps, because each adjustment rebuilds the grid.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/transcription-dark.png">
+  <img src="docs/img/transcription-light.png" alt="A two-second loop with detected attacks marked above an editable 120 BPM drum grid" width="100%">
+</picture>
+
 #### Keep your work
 
 Edits save a local draft. Undo and redo cover up to 100 changes while the
@@ -278,10 +353,13 @@ four sections and sequence. **My beats → Backups** keeps recovery copies
 from before opening shared links or saved projects. Download a JSON backup
 before clearing browser storage. Restoring adds the backed-up projects and
 merges course progress, mastery, favorites, activities and beat practice results.
+Backups include the entire local sample library. Consider which recordings
+they contain before sharing a backup. Transcription saves the edited pattern
+and leaves the source recording out of the project.
 
 #### Exchange files
 
-- **Export & share → Link or text → Copy link** shares the selected section with its mix and per-hit settings. Links can get long on dense patterns. **Copy as text** preserves the grid and three hit levels. Both include muted rows.
+- **Export & share → Link or text → Copy link** shares the selected section with its mix and per-hit settings. Links can get long on dense patterns. **Copy as text** preserves the grid and three hit levels. Both include muted rows. Links and MIDI omit custom audio. Render WAV to share how the samples sound.
 - Under **My beats → Import**, paste a text grid or import up to four bars of a type 0 or 1 MIDI drum clip. Channel 10 takes priority. The importer quantises supported notes to a fixed grid and reads a single tempo and meter.
 - Under **Export & share → Download**, General MIDI export can include swing. MIDI exports one section. Mapped device files leave swing to the device. Choose whether to respect temporary mute and solo settings.
 - WAV renders stereo 16-bit audio at 44.1 kHz, including the sequence when enabled. Pick one track for a stem and select Dry to omit reverb. Renders are limited to three minutes and 12,000 drum triggers. Randomised settings can vary between renders.
@@ -301,6 +379,26 @@ activities, including listening quizzes, drum reconstruction, tap timing,
 a simplified playground, sound design, hardware practice and a final
 project based on your sandbox draft. A daily exercise changes at midnight UTC.
 **Beat detective** asks for style, tempo and a musical clue. The final project checks the active draft and offers WAV and MIDI export.
+
+#### Play two rhythms at once
+
+In the [Polyrhythm playground](https://bereciartua.github.io/drum-lab/#/practice/poly),
+start with **3 against 2**. Each ring makes one turn in the same time.
+Count six equal steps. The outer drum plays on **1, 3, 5** and the inner
+drum on **1, 4**. The white line connects the two hits on step 1.
+
+Mute either ring to learn it alone. Choose **4 against 3**, **5 against 4**
+or set each ring to two through eight pulses. **Inner BPM** sets the speed
+of the inner drum. **Start exercise** plays both parts once, then gives
+you a turn to tap the outer part over the inner one. Use Space or the pad.
+Check the timing of each tap and find matched ratios under **Progress**.
+
+<a href="https://bereciartua.github.io/drum-lab/#/practice/poly">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/polyrhythm-dark.png">
+    <img src="docs/img/polyrhythm-light.png" alt="Three rim hits against two kick hits on concentric rings, with a six-step comparison below" width="100%">
+  </picture>
+</a>
 
 #### Practice any library beat
 
@@ -409,7 +507,9 @@ python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 Visit [Drum Lab locally](http://127.0.0.1:4173/). Progress and saved beats are stored in the
-browser's local storage. The app serves static files and has no analytics or account system.
+browser's local storage. Samples use IndexedDB with a 16 MB library limit
+and are stored as mono 16-bit PCM at 44.1 kHz. The app serves static files
+and has no analytics or account system.
 Use localhost or HTTPS for offline caching, installation and Web MIDI in
 supported browsers. After the first successful load, reopen the same address offline.
 
@@ -426,8 +526,10 @@ loopback server and isolated browser storage.
 With the local server running, run `node docs/screenshots.cjs` using
 Playwright’s Chromium. For a system installation, use
 `CHROMIUM_PATH=/usr/bin/chromium node docs/screenshots.cjs`. The script
-captures 14 views in light and dark mode in `docs/img/`. Each uses a fresh
-browser context. The dashboard uses example progress and favorites.
+captures 19 views in light and dark mode in `docs/img/`. Each uses a fresh
+browser context. The dashboard and timeline use example data. The audio
+screenshots use WAV files rendered by Drum Lab. Append one or more view
+names such as `velocity timeline` to refresh only those images.
 
 ## Under the hood
 
@@ -437,10 +539,14 @@ libraries. It serves [Inter](fonts/Inter-LICENSE.txt) locally and caches it for 
 | File | What it does |
 | --- | --- |
 | `index.html` | Page shell |
-| `css/style.css` | All styling, light and dark |
+| `css/style.css`, `css/studio.css` | Responsive styling, light and dark |
 | `js/model.js` | Pattern format, encoding, small helpers |
 | `js/theme.js` | Restores the theme before first paint and follows system changes in System mode |
-| `js/audio.js` | The drum synthesizer (nine kits, Web Audio) |
+| `js/audio.js` | Nine synthesized kits and sample playback with Web Audio |
+| `js/samples.js`, `js/clips.js` | IndexedDB sample library, waveform trimming, preview and assignment |
+| `js/transcribe.js` | Local onset detection, tempo estimation and drum grid suggestions |
+| `js/composer.js` | Velocity bars and the arrangement timeline |
+| `js/poly.js` | Polyrhythm cycles, animated rings and tap exercise |
 | `js/transport.js` | Playback clock and section changes |
 | `js/midi.js` | Saves a pattern as a MIDI drum file |
 | `js/patterns.js` | The beat library |
@@ -459,7 +565,7 @@ libraries. It serves [Inter](fonts/Inter-LICENSE.txt) locally and caches it for 
 | `js/practice.js`, `js/hardware.js` | Practice, worksheets, device guides and Web MIDI |
 | `js/es.js`, `js/sound.js` | Spanish lessons and bilingual sound labs |
 | `js/notation.js`, `js/rhythm.js` | Drum staff, tap scoring and timing charts, listening and hardware exercises |
-| `js/profiles.js`, `js/performance.js` | Device layouts, song builder and live controls |
+| `js/profiles.js`, `js/performance.js` | Device layouts and live performance controls |
 | `sw.js`, `manifest.webmanifest` | Offline cache and installation |
 | `docs/screenshots.cjs` | Captures README screenshots with Playwright |
 

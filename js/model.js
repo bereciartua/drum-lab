@@ -41,6 +41,7 @@
       const m = mix?.[id];
       if (!m || typeof m !== 'object') continue;
       out[id] = {
+        ...(typeof m.sample === 'string' && /^[a-f0-9]{32}$/.test(m.sample) ? {sample:m.sample} : {}),
         ...(m.sweep != null ? { sweep: bounded(m.sweep, 5, 180, 60) } : {}),
         ...(m.noise != null ? { noise: bounded(m.noise, 0, 100, 55) } : {}),
         gain: bounded(m.gain, 0, 2, 1),
@@ -169,7 +170,10 @@
   }
 
   function encode(p) {
-    const json = JSON.stringify(toDef(p));
+    // Shared URLs use the kit sound. Sample assignments belong to local projects.
+    const def = toDef(p);
+    for (const mix of Object.values(def.mix || {})) delete mix.sample;
+    const json = JSON.stringify(def);
     return btoa(unescape(encodeURIComponent(json)))
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
@@ -219,7 +223,9 @@
     try {
       if (str.length > 500000) return null;
       const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-      return read(JSON.parse(decodeURIComponent(escape(atob(b64)))));
+      const def = read(JSON.parse(decodeURIComponent(escape(atob(b64)))));
+      for (const mix of Object.values(def?.mix || {})) delete mix.sample;
+      return def;
     } catch {
       return null;
     }

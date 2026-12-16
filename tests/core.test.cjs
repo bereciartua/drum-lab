@@ -17,6 +17,9 @@ for (const name of [
   'profiles',
   'rhythm',
   'learning',
+  'ui',
+  'poly',
+  'transcribe',
 ])
   require('../js/' + name + '.js');
 const {
@@ -329,4 +332,53 @@ test('eighth-note pulse survives a link, MIDI signature, tempo and text import',
   assert.equal(sloop.plan(p).bpm, 84);
   assert.equal(M.decode(M.encode(p)).unit, 8);
   assert.equal(DL.io.fromText(M.toText(p), M.fromDef({})).unit, 8);
+});
+
+test('each pair of rings shares the shortest whole-step cycle and coincident pulses', () => {
+  for (let a = 2; a <= 8; a++) {
+    for (let b = 2; b <= 8; b++) {
+      const { outer, inner, size, together } = DL.poly.cycle(a, b);
+      assert.equal(size, a * b / together);
+      assert.equal(together, outer.filter((v, i) => v && inner[i]).length);
+      for (const [row, n] of [[outer, a], [inner, b]]) {
+        assert.equal(row.filter(Boolean).length, n);
+        row.forEach((v, i) => assert.equal(!!v, i % (size / n) === 0));
+      }
+    }
+  }
+});
+
+test('local sample IDs survive project reads but never go into shared links', () => {
+  const sample = 'ab'.repeat(16);
+  const p = M.fromDef({ tracks: { kick: 'x...' }, mix: { kick: { sample, pan: .5 } } });
+  assert.equal(M.read(M.toDef(p)).mix.kick.sample, sample);
+  assert.equal(M.read({tracks:{},mix:{kick:{sample:'bad'}}}).mix.kick.sample, undefined);
+  assert.equal(M.decode(M.encode(p)).mix.kick.sample, undefined);
+  assert.equal(M.decode(M.encode(p)).mix.kick.pan, .5);
+  assert.equal(p.mix.kick.sample, sample);
+});
+
+test('transcribe clean 4/4 loops with varying lengths and tempo, including a silent selection', () => {
+  const rate = 44100;
+  assert.deepEqual(DL.transcribe.detect(new Float32Array(rate), rate), []);
+  for (const [bars, bpm] of [[1,120], [2,90], [3,145], [4,130]]) {
+    const audio = new Float32Array(Math.round(rate * 240 * bars / bpm));
+    const voices = { kick: 80, snare: 900, chh: 9100 };
+    for (let s = 0; s < bars * 16; s += 2) {
+      const id = s % 4 ? 'chh' : s % 8 ? 'snare' : 'kick';
+      const start = Math.round(rate * s * 15 / bpm);
+      for (let i = 0; i < rate * .09; i++)
+        audio[start+i] = .55 * Math.sin(2 * Math.PI * voices[id] * i / rate) * Math.exp(-i/900);
+    }
+    const events = DL.transcribe.detect(audio,rate);
+    const guess = DL.transcribe.estimate(events,audio.length/rate);
+    assert.equal(guess.bars,bars);
+    assert.equal(guess.bpm,bpm);
+    const p = DL.transcribe.grid(events,bars,bpm,'Loop');
+    assert.equal(events.length,8*bars);
+    for (const [id, steps] of Object.entries(p.tracks)) {
+      steps.forEach((v, i) => assert.equal(!!v,
+        id === 'kick' ? i % 8 === 0 : id === 'snare' ? i % 8 === 4 : i % 4 === 2));
+    }
+  }
 });

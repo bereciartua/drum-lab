@@ -96,6 +96,7 @@
   function practice({ view, mount, arg, challengeEl, cleanups, beatOptions }) {
     document.title = 'Practice · Drum Lab';
     const [type, track, encoded] = arg?.split('/') || [];
+    if (type === 'poly') return DL.poly.playground(view, cleanups);
     const library = type === 'beat' && Object.hasOwn(DL.PATTERN_MAP, track) && DL.PATTERN_MAP[track];
     const picker = h('select', {
       'aria-label': 'Practice a library beat',
@@ -174,6 +175,7 @@
         label('Activity', pick),
         label('Practice a library beat', picker),
         h('a', { class: 'btn small', href: href('daily') }, 'Daily challenge'),
+        h('a', { class: 'btn small', href: href('poly') }, 'Polyrhythm playground'),
         [10, 11, 13].includes(index)
           ? null
           : button(

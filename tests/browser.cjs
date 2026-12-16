@@ -768,6 +768,7 @@ async function test(browser) {
     '',
     'library',
     'progress',
+    'practice/poly',
     'sandbox',
     'about',
     ...DL.LESSONS.map((l) => 'learn/' + l.id),
@@ -822,6 +823,7 @@ async function test(browser) {
   assert.deepEqual(errors, []);
   assert.deepEqual(overflow, []);
   console.log(paths.length + ' pages passed at each of three viewport sizes');
+  await require('./studio.cjs')(browser, url);
 }
 server.listen(0, '127.0.0.1', async () => {
   let browser;

@@ -112,6 +112,7 @@
     const activities = DL.practice.modes;
     const activityData = store.get('practice', {});
     const activityCount = activities.filter((_, i) => activityData[i]).length;
+    const rhythms = Object.keys(activityData).filter((k) => /^poly:[2-8]:[2-8]$/.test(k) && activityData[k]);
     const nextActivity = activities.findIndex((_, i) => !activityData[i]);
     const favorites = PATTERNS.filter((d) => data.favorites[d.id]);
     const practiced = PATTERNS.filter((d) => beatResult(data, d));
@@ -254,6 +255,9 @@
               { class: 'progress-panel' },
               h('h2', null, 'Practice'),
               h('p', { class: 'hint' }, activityCount + ' of ' + activities.length + ' activities completed'),
+              rhythms.length ? h('p', { class: 'hint' },
+                h('a', { href: '#/practice/poly' }, 'Polyrhythms matched'),
+                ' · ' + rhythms.map(k => k.slice(5)).join(', ')) : null,
               h('progress', {
                 value: String(activityCount),
                 max: activities.length,

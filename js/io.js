@@ -41,6 +41,7 @@
   }
 
   async function render(patterns, { repeats = 1, dry = false, stem = '', audible = true, fill = false } = {}) {
+    await DL.samples?.ready;
     const rate = 44100;
     const seconds = patterns.reduce((a, p) => a + (p.beats * p.bars * 60) / p.bpm, 0) * repeats;
     if (seconds > 180) throw Error('Choose a shorter sequence (maximum 3 minutes)');

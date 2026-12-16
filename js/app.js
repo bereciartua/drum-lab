@@ -945,8 +945,8 @@
         ', train your ear in ', h('a', { href: '#/practice' }, 'Practice'), ' or make your own in the ', h('a', { href: '#/sandbox' }, 'sandbox'), '. Choose a profile from Hardware for step-by-step instructions. The ',
         h('a', { href: '#/learn/device' }, 'FM1 guide'), ' maps the steps to an M-VAVE FM-1 running Sloop.'),
       h('h2', null, 'What stays in your browser'),
-      h('p', null, 'Your browser synthesizes the drums and stores your ', h('a', { href: '#/progress' }, 'progress and favorites'),
-        ' alongside your saved beats on this device. Clearing site data removes them. Copy a link to share one section, or choose My beats → Backups in the sandbox to download your projects, progress and favorites.')
+      h('p', null, 'Your browser synthesizes the built-in drums and stores your ', h('a', { href: '#/progress' }, 'progress and favorites'),
+        ' alongside saved beats and imported samples on this device. Clearing site data removes them. A link shares one section with kit sounds. Choose My beats → Backups in the Sandbox to keep projects, samples and progress.')
     ));
   }
 

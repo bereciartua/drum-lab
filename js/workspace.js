@@ -21,8 +21,11 @@
       sections[key] = M.read(data.sections[key]);
       if (!sections[key]) return null;
     }
+    const labels = {};
+    for (const key of letters)
+      if (DL.composer.roles.includes(data.labels?.[key])) labels[key] = data.labels[key];
     return sections[data.active]
-      ? { v: 1, active: data.active, song: data.song, sections, arrange: !!data.arrange }
+      ? { v: 1, active: data.active, song: data.song, sections, labels, arrange: !!data.arrange }
       : null;
   }
   function loadList(key) {
@@ -110,6 +113,7 @@
         chain.value = chain.value.toUpperCase().replace(/[^ABCD]/g, '');
         if (chain.value) {
           project.song = chain.value;
+          project.arrange = arrange.checked;
           changed();
         }
       },
@@ -331,7 +335,7 @@
     }
     const backup = button(
       'Download backup',
-      () =>
+      async () =>
         DL.io.download(
           JSON.stringify({
             v: 1,
@@ -340,6 +344,7 @@
             recovery,
             progress: store.get('progress', {}),
             practice: store.get('practice', {}),
+            samples: await DL.samples.backup(),
           }),
           'drum-lab.json',
           'application/json',
@@ -353,7 +358,7 @@
       onchange: async () => {
         try {
           const file = restore.files[0];
-          if (file.size > 10000000) throw Error();
+          if (file.size > 36000000) throw Error();
           const data = JSON.parse(await file.text());
           const all = [data.draft, ...data.saved, ...(data.recovery || [])].map(readProject);
           if (data.v !== 1 || all.some((d) => !d)) throw Error();
@@ -372,6 +377,7 @@
             sectionOf(item).name = value;
             names.add(value);
           }
+          await DL.samples.restore(data.samples);
           if (!store.set('saved', [...all, ...list])) return DL.toast('Not enough storage');
           const pr = DL.learning.load(data.progress);
           if (
@@ -397,7 +403,7 @@
     }
     document.addEventListener('keydown', key);
     cleanups.push(() => document.removeEventListener('keydown', key));
-    const builder = DL.performance.song(chain, arrange);
+    const builder = DL.composer.song({ pl, getProject: () => project, chain, arrange, section, changed });
     const arrangeBox = h(
       'div',
       null,
@@ -411,13 +417,6 @@
         'Save beat keeps all four sections and up to 32 letters. WAV follows the sequence when enabled. MIDI and links use the selected section.',
       ),
     );
-    builder
-      .querySelector('summary')
-      .after(
-        note(
-          'Start sequence replaces the order with your selection. Append adds loops to the end. Use the arrows to move them.',
-        ),
-      );
     const studio = DL.studio({
       getProject: () => project,
       pl,
@@ -426,6 +425,12 @@
       sync,
       copyText,
     });
+    const drawStep = pl.onStep.bind(pl);
+    pl.onStep = (s, p, round) => {
+      drawStep(s, p, round);
+      builder.step(s, round);
+      studio.velocity.step(pl.playingSection === project.active ? s : -1);
+    };
     const clear = button(
       'Clear this section',
       () => {
@@ -452,7 +457,7 @@
       'div',
       null,
       note(
-        'Share the selected section. A link includes the kit, mix and hit settings. Text copies the grid and its loud and soft hits. Both include muted drums.',
+        'A link includes the kit, mix and hit settings. Links and MIDI omit custom audio. Use WAV for sound or a backup for editable samples. Text copies the grid and hit levels.',
       ),
       row(
         button(
@@ -476,7 +481,7 @@
       'div',
       null,
       note(
-        'Download a file with your beats, draft and progress. Restoring adds copies to Saved beats and keeps your current draft.',
+        'Download your beats, draft, progress and sample library. Restoring adds copies to Saved beats and keeps your current draft.',
       ),
       row(backup, label('Restore backup', restore)),
       h('h3', null, 'Recent drafts'),
@@ -485,16 +490,16 @@
     );
     const tools = DL.guide.toolbox(
       [
-        ['edit', 'Edit beat', 'Add drums, change hits and bars', [...studio.edit, ['Beat settings', settings]]],
-        ['sound', 'Mixer', 'Shape a drum or add bass', studio.sound],
+        ['edit', 'Edit beat', 'Drums, velocity, hits and bars', [...studio.edit, ['Beat settings', settings]]],
+        ['sound', 'Mixer', 'Shape drums, load samples or add bass', studio.sound],
         ['play', 'Play live', 'Record pads or connect MIDI', studio.live],
         [
           'song',
           'Arrange a song',
-          'Chain loops into a sequence',
+          'Place sections on a timeline',
           [
             ['Sections', arrangeBox],
-            ['Song builder', builder],
+            ['Song builder', builder, builder.refresh],
           ],
         ],
         [
@@ -510,10 +515,11 @@
         [
           'saved',
           'My beats',
-          'Open, import or back up beats',
+          'Open, transcribe or back up beats',
           [
             ['Saved beats', saved],
             ['Import', studio.importer],
+            ['Transcribe audio', studio.loop],
             ['Backups', backups],
           ],
         ],

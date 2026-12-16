@@ -1,10 +1,16 @@
 /* The scope can be a subdirectory, including /drum-lab/ on GitHub Pages. */
 const prefix = 'drumlab:' + self.registration.scope;
-const cacheName = prefix + 'v8';
+const cacheName = prefix + 'v9';
 const shell = [
   './',
   'index.html',
   'css/style.css',
+  'css/studio.css',
+  'js/composer.js',
+  'js/poly.js',
+  'js/samples.js',
+  'js/transcribe.js',
+  'js/clips.js',
   'fonts/inter-latin.woff2',
   'manifest.webmanifest',
   'icon-192.png',

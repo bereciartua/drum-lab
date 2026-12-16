@@ -19,6 +19,7 @@ async function capture(browser, colorScheme, { name, route, end, padding = 24 })
     colorScheme, reducedMotion: 'reduce',
   });
   await page.goto('http://127.0.0.1:4173/#/' + route);
+  await page.locator('input[name="theme"][value="' + colorScheme + '"]').check();
   if (name === 'sandbox') await page.getByLabel('Start from a classic beat').selectOption('techno');
   if (name === 'fm1') {
     await page.locator('.visual-toggle').click();

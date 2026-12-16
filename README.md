@@ -33,6 +33,10 @@ Listen for the open hat between beats. Bring the kick back and notice how the
 two sounds fit together. Choose another pattern from the beat name menu to
 try the same experiment with a different rhythm.
 
+Use the **sun** in the header for Light mode or the **moon** for Dark mode.
+The **monitor** in the middle follows your system settings by default.
+Drum Lab remembers your choice in this browser.
+
 - **No music background needed.** The course starts at "what is a beat" and
   explains every term as it comes up.
 - **Nothing to install, no account.** It is one web page. Every sound is
@@ -291,6 +295,7 @@ libraries. It serves [Inter](fonts/Inter-LICENSE.txt) locally and caches it for 
 | `index.html` | Page shell |
 | `css/style.css` | All styling, light and dark |
 | `js/model.js` | Pattern format, encoding, small helpers |
+| `js/theme.js` | Restores the theme before first paint and follows system changes in System mode |
 | `js/audio.js` | The drum synthesizer (nine kits, Web Audio) |
 | `js/transport.js` | Playback clock and section changes |
 | `js/midi.js` | Saves a pattern as a MIDI drum file |

@@ -6,6 +6,7 @@ For the full app, including installation, offline caching and Web MIDI, use HTTP
 
 | Feature | Where to try it | How to check it |
 | --- | --- | --- |
+| Color theme | Header → sun, monitor or moon | Select Light or Dark while playing a beat. Playback should continue and the theme should survive a reload. Select System (the monitor) and change the system appearance to check that the page follows it. |
 | Home demo and visual guide | Home → beat name, About → How to read the wheel | Change the pattern during playback. Follow the wheel clockwise from beat 1, then try the rock example and mute the closed hat. Check the GitHub links in the header, About and footer. |
 | Rhythm wheel and hit chart | Library → Amen break → Visuals | Stop and select a bar. Edit a step, mute a row or solo a drum. Check that its ring and the stacked hits update. Focus a column, then use the arrow keys and Enter to hear a step. The chart shows programmed hits before timing, probability and repeats. |
 | English and Spanish course | Learn → Language / Idioma | Switch languages on a lesson. Both versions share the same grids, exercises and progress. The rest of the site and some shared controls are in English. |

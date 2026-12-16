@@ -1,0 +1,67 @@
+# Drum Lab feature and verification checklist
+
+For the full app, including installation, offline caching and Web MIDI, use HTTPS or serve the folder locally with `python3 -m http.server 4173` and open [Drum Lab on localhost](http://localhost:4173/). The app has no runtime dependencies, accounts, telemetry or server-side storage.
+
+## Learn and listen
+
+| Feature | Where to try it | How to check it |
+| --- | --- | --- |
+| English and Spanish course | Learn → Language / Idioma | Switch languages on a lesson. Both versions share the same grids, exercises and progress. The rest of the site and some shared controls are in English. |
+| Guided learning | Learn → any of 23 lessons | Ask for a hint three times to narrow a mistake from half a bar to one step. Check missing notes, extra hits and dynamics. Revealing the answer requires a reset and independent solution for credit. |
+| Sound design | Learn → Part 4 | Sweep the kick pitch, change snare tone versus noise, interrupt a sustained hat, shorten decay and hear a kick mask a bass line. Each lab has a playable challenge. |
+| Teaching corrections | Learn → Swing, Latin and Caribbean, Afro and triplets, Recipe | Compare swung sixteenths with triplet shuffle, hear the missing first kick in one drop, check the bell and pulse coincidences and try the extra percussion voices. Sloop maps 67% swing to 68. |
+| Layered builds | Library → any of 58 beats → Build this beat | Start with one voice, add layers, go back or jump to the full pattern. Newly introduced hits are highlighted. |
+| A/B comparisons | Library → Basic rock → Compare | Keep the tempo and kit fixed. Choose another compatible pattern, switch on the next loop, alternate after one or two loops, highlight differences, take a blind test or morph. Grids without another match use a one-hit variation. |
+| Timing and counting | Listen & explore → Timing | Watch swing move eligible subdivisions and see when no active hit moves. Count the grid or choose another subdivision. Listen to the accented click and follow the moving count. |
+| Circular and staff views | Listen & explore → Circle or Notation | Follow the rotating hand, then read the same grid as percussion notation with rests, beams, tuplets, ghosts and accents. The staff shows the written grid before timing effects. |
+| Rhythm DNA | Listen & explore → Rhythm DNA | Edit a row to change density, offbeat and dynamic counts, and agreement between halves. The syncopation estimate counts offbeat attacks followed by a silent beat on that row. |
+
+## Discover and practise
+
+| Feature | Where to try it | How to check it |
+| --- | --- | --- |
+| Search and filtering | Library → Filters | Combine text, genre, tempo, difficulty, instrument count, grid and feel. Feel includes straight, swung, half-time, four-on-the-floor, syncopated kick and FM1 compatibility. |
+| Musical connections | Library → Rhythm family tree and Related beats | Follow shared rhythmic ideas, read the historical listening prompts and compare the named changes on compatible grids. The Amen, Funky Drummer, Impeach and Heavy stomp pages point to moments in recordings. |
+| Twenty additional studies | Library → More rhythms | Try jazz ride, second line, blues, gospel, punk, hardcore, double bass, ska, dancehall, amapiano, Brazilian funk, footwork, jungle, acid house, industrial, 5/4, 7/4, 7/8, Tintal and Dadra. These are teaching arrangements. |
+| Eight ear-training levels | Practice → activities 1–8 | Identify a drum, place the pulse, copy the kick, find a missing drum, distinguish swing, rebuild a groove, hear accents and identify a changed note. The last exercise can alternate A and B. |
+| Beat detective and daily challenge | Practice → activity 9 or Daily challenge | Identify style, tempo and a rhythmic clue. The daily challenge uses the UTC date and records completion separately. |
+| Tap it back | Practice → activity 10 | Listen to one bar and repeat the snare with Space, a screen tap or a MIDI pad. Read early, late, missing and extra taps. The steady-pulse warm-up is separate. |
+| Playground and labs | Practice → activities 11–13 | Add sounds to a simplified player, try synthesis controls, rehearse Sloop repeats, fill conditions and a two-bar variation, and answer hardware questions. |
+| Final project | Practice → activity 14 | Choose a starting style or use the active draft. Include three voices, dynamics, a second-bar variation and a final fill. Review the loop and export WAV or MIDI for credit. |
+| Teacher tools | Sandbox → Export & share → Teacher tools | Print a blank grid, missing part or completed answer key. Copy a reconstruction exercise link. Its target is encoded in the URL, so use it for practice rather than confidential assessment. |
+
+## Create, play and keep work
+
+| Feature | Where to try it | How to check it |
+| --- | --- | --- |
+| First beat | Sandbox → Guide me | Follow the outlined hits on a blank grid. On a phone, the page advances to the next steps. Press Play beat. Reopen the walkthrough from How to play. |
+| Editing | Sandbox → Edit beat | Solo a drum, copy, paste, clear or shift a track, duplicate a bar, distribute Euclidean hits or generate an explained variation. Try undo and redo. |
+| Detailed sequencing | Sandbox → Edit beat → One hit | Select a square without toggling it. Adjust velocity, nudge, probability, repeats and fill or alternating-loop conditions. Press Fill to audition a condition. |
+| Kits and mixer | Sandbox → Mixer | Choose among nine synthesized kits above the grid. Use Timing & bass for humanisation and accompaniment. Adjust level, pan, mute, solo, pitch, decay, reverb send, kick sweep and snare noise. Listen & explore contains master volume and tap tempo. |
+| Sections and song | Sandbox → Arrange a song | Select an unused A–D letter to copy the current section. Edit the copy. Enter AAAB or use Song builder to add, repeat, reorder and remove loops. The sequence is limited to 32 letters. |
+| Live performance | Sandbox → Play live → Pads → Performance mode | Play large pads with touch or number keys, mute, call a fill, change stage tempo, queue a section and record on the selected section. Escape closes the stage. |
+| Mobile and keyboard | Player → Zoom or Expand, Sandbox → Edit beat → Drum rows | Page through up to eight whole-beat-aligned steps. Focus one voice or show core or all drums. Labels stay visible while scrolling. Try the skip link, arrows, Space, dock and Escape. Step labels include bar numbers. |
+| History and recovery | Sandbox → My beats → Saved beats or Backups | An autosaved project includes all sections. Recovery retains previous drafts when loading links and projects. Duplicate names and lossy resizing prompt first. A storage failure leaves an in-memory draft and a backup option. |
+| Links, text and backups | Sandbox → Export & share → Link or text, My beats → Backups | Versioned links retain the active section, beat identity and detailed settings. Text preserves the grid and hit levels. JSON backup and restore covers projects, recovery copies and course and practice progress. Mute and solo are temporary. |
+| Exchange files | Sandbox → My beats → Import or Export & share → Download | Import text or up to four bars of type 0/1 MIDI with supported drum notes. Export a section as MIDI or a stereo WAV loop, repeated song or individual stem. Select dry or wet, and whether to respect mutes and solos. WAV includes optional bass and uses the master volume. |
+| Offline use | Install from a supporting browser | Load once over localhost or HTTPS and allow the service worker to install. Reopen the same address offline. External reference sites still need a connection. |
+
+## Hardware and verification
+
+| Feature | Where to try it | How to check it |
+| --- | --- | --- |
+| FM1 with Sloop | Hardware → FM1 → panel below a player | Read kit, key, page, length, division and swing. Solo one drum, hide its keys and check a reconstruction. The profile flags unsupported divisions and lengths above 64 steps. |
+| Other profiles | Hardware → TR-8S, volca or Cycles | Select parts and pages, practise steps, check memory and download mapped MIDI. The guides use 11 parts and eight variations for TR-8S, 10 parts and a 16-step pattern for volca beats, and six tracks and 64 steps for Model:Cycles. Extra pages can be copied manually. |
+| Live MIDI | Sandbox → Play live → MIDI devices | Request access, select ports and channel, then choose General MIDI, a device map or a locally saved custom layout. Record input, send notes and clock, or follow incoming tempo and transport. Tap it back also accepts pad input. |
+
+### Automated checks
+
+- `node tests/core.test.cjs` checks definitions, links, timing, sequencer effects, MIDI events and round trips, meter, hardware limits, scheduler recovery, translation structure and rhythm scoring.
+- `node tests/browser.cjs` uses Playwright and Chromium. It checks startup over localhost, 98 pages at 320, 390 and 1280 pixels, the first-beat walkthrough, single-hit editing, tool navigation, interactive exercises, Spanish grading, comparisons, recovery, offline reload, print content, audio rendering, MIDI simulation, device guides, stage switching and final project export.
+- `git diff --check` checks tracked changes for whitespace errors.
+
+Direct `file://` startup is optional in the suite with `DRUM_TEST_FILE=1`. The managed Chromium environment blocked local file navigation, so the verified path uses localhost.
+
+### Physical checks still open
+
+The browser tests use simulated MIDI ports. They verify the messages and application behavior. Real firmware, device-specific note assignments, acoustic balance, touch feel and end-to-end audio latency need physical equipment. For each machine, verify its receiving channel and note layout, audition the kick and hats, and compare one pattern with the grid before trying a longer sequence. Mapped files are standard MIDI. The app makes no native machine-memory writes. Incoming clock estimates tempo and follows transport with browser latency. Continue after Stop restarts the pattern.

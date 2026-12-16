@@ -1,101 +1,115 @@
-/* Drum Lab: the clock. One pattern plays at a time.
- *
- * A timer wakes up every 25 ms and schedules any steps that fall in the next
- * ~120 ms on the audio clock, which keeps timing tight even if the page is busy.
- *
- * A "source" is anything with: pattern, onStep(step), onPlay(), onStop().
- */
-(function () {
-  'use strict';
-  const DL = (window.DL = window.DL || {});
-  const M = DL.model;
-
-  const LOOKAHEAD = 0.12;
-  let src = null;
-  let timer = null;
-  let raf = null;
-  let step = 0;
-  let nextTime = 0;
-  let queue = [];
-
-  // Swing delays the second 16th of every pair. 50% is straight, 66.7% is a
-  // full triplet shuffle. Triplet grids are left alone.
-  function swingDelay(p, s, stepDur) {
-    const f = (p.swing - 50) / 50;
-    if (f <= 0) return 0;
-    if (p.spb === 4 && s % 2 === 1) return f * stepDur;
-    if (p.spb === 8 && s % 4 >= 2) return f * 2 * stepDur;
-    return 0;
-  }
-
+/* Schedule against the audio clock. Visual changes wait for their audible boundary. */
+(function (DL) {
+  const { model: M, timing: T } = DL;
+  let src, timer, raf, step, nextTime, round, pattern, queue, boundary;
   function schedule() {
     const ctx = DL.audio.ctx;
-    if (!ctx || !src) return;
-    const p = src.pattern;
-    const n = M.total(p);
-    while (nextTime < ctx.currentTime + LOOKAHEAD) {
-      if (step >= n) step = 0;
-      const stepDur = 60 / p.bpm / p.spb;
-      const t = nextTime + swingDelay(p, step, stepDur);
-      for (const id in p.tracks) {
-        const lv = p.tracks[id][step];
-        if (lv && !p.mutes[id]) DL.audio.trigger(id, t, M.LEVEL_GAIN[lv], p.kit);
+    if (!src || !ctx) return;
+    if (nextTime < ctx.currentTime - 0.08) {
+      // A sleeping tab should not replay minutes of overdue hits.
+      nextTime = ctx.currentTime + 0.08;
+      queue = [];
+      step = 0;
+      round = 0;
+    }
+    while (nextTime < ctx.currentTime + 0.15) {
+      if (!src.patternFor) pattern = src.pattern;
+      if (!pattern || step >= M.total(pattern)) step = 0;
+      if (!step) {
+        pattern = src.patternFor?.(round) || src.pattern;
+        boundary = src.boundary?.(round, pattern);
       }
-      queue.push({ step, time: t });
-      nextTime += stepDur;
-      step = (step + 1) % n;
+      const p = pattern,
+        beatSec = src.externalTempo ? ((60 / src.externalTempo) * 4) / p.unit : 60 / p.bpm;
+      const base = T.at(p, step);
+      for (const e of T.events(p, step, round, { audible: true, fill: src.fill })) {
+        const t = nextTime + (e.time - base) * beatSec;
+        DL.audio.trigger(e.id, t, e.gain, p.kit, p.mix[e.id]);
+        src.midiOut?.(e, t, p);
+      }
+      if (p.bass && !p.solo && step % p.spb === 0) DL.audio.bass(nextTime, step / p.spb, beatSec);
+      src.clockOut?.(nextTime, beatSec, step, p);
+      queue.push({ step, time: nextTime, round, p, boundary: step === 0 ? boundary : null });
+      const end = T.at(p, step + 1);
+      if (src.click || src.onCount) {
+        const n = src.subdivision || p.spb;
+        // Count an independent, straight subdivision or follow the swung grid.
+        for (let k = src.subdivision ? Math.ceil(base * n - 1e-8) : step; ; k++) {
+          const when = src.subdivision ? k / n : T.at(p, k);
+          if (when >= end - 1e-8) break;
+          const time = nextTime + (when - base) * beatSec;
+          const i = k % n,
+            beat = Math.floor(k / n) % p.beats;
+          if (src.click && (src.click === 'steps' || i === 0))
+            DL.audio.trigger('clave', time, i ? 0.14 : beat ? 0.36 : 0.8, 'electro');
+          queue.push({ time, count: [beat, i, n] });
+        }
+      }
+      nextTime += (end - base) * beatSec;
+      if (++step >= M.total(p)) {
+        step = 0;
+        round++;
+      }
     }
   }
-
   function draw() {
-    const ctx = DL.audio.ctx;
-    if (!ctx || !src) return;
-    let cur = -1;
-    while (queue.length && queue[0].time <= ctx.currentTime) cur = queue.shift().step;
-    if (cur >= 0) src.onStep(cur);
-    raf = requestAnimationFrame(draw);
+    if (!src) return;
+    let cur;
+    while (queue.length && queue[0].time <= DL.audio.ctx.currentTime) {
+      const item = queue.shift();
+      if (item.count) {
+        src.onCount?.(...item.count);
+        continue;
+      }
+      cur = item;
+      cur.boundary?.();
+    }
+    if (cur) {
+      src.playTime = cur.time;
+      src.onStep(cur.step, cur.p, cur.round);
+    }
+    if (src) raf = requestAnimationFrame(draw);
   }
-
   function stop() {
-    if (timer) clearInterval(timer);
-    if (raf) cancelAnimationFrame(raf);
-    timer = raf = null;
+    clearInterval(timer);
+    cancelAnimationFrame(raf);
     queue = [];
     if (src) {
-      const s = src;
+      const old = src;
       src = null;
-      s.onStep(-1);
-      s.onStop();
+      DL.audio.silence();
+      old.onStep(-1);
+      old.onStop();
+      document.dispatchEvent(new Event('transportchange'));
     }
   }
-
   function play(source) {
     stop();
     const ctx = DL.audio.ensure();
-    if (!ctx) return;
-    src = source;
-    DL.transport.last = source;
-    step = 0;
-    nextTime = ctx.currentTime + 0.06;
+    if (!ctx) return DL.toast('Audio unavailable in this browser');
+    src = DL.transport.last = source;
+    step = round = 0;
+    pattern = source.pattern;
+    nextTime = ctx.currentTime + 0.085;
+    source.onPlay();
     timer = setInterval(schedule, 25);
     schedule();
     raf = requestAnimationFrame(draw);
-    source.onPlay();
+    document.dispatchEvent(new Event('transportchange'));
   }
-
   DL.transport = {
-    last: null, // the most recently played source
     play,
     stop,
-    toggle(source) {
-      if (src === source) stop();
-      else play(source);
+    last: null,
+    toggle(s) {
+      if (s === src) stop();
+      else play(s);
     },
-    isPlaying(source) {
-      return source ? src === source : !!src;
+    isPlaying(s) {
+      return s ? src === s : !!src;
     },
     get source() {
       return src;
     },
   };
-})();
+})(window.DL);

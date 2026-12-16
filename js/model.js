@@ -31,6 +31,45 @@
   const LEVEL_TO_CHAR = ['.', 'o', 'x', 'X'];
   const LEVEL_GAIN = [0, 0.3, 0.72, 1];
 
+  function bounded(v, lo, hi, d) {
+    return Number.isFinite(v) && v >= lo && v <= hi ? v : d;
+  }
+
+  function cleanMix(mix) {
+    const out = {};
+    for (const { id } of DL.INSTRUMENTS) {
+      const m = mix?.[id];
+      if (!m || typeof m !== 'object') continue;
+      out[id] = {
+        ...(m.sweep != null ? { sweep: bounded(m.sweep, 5, 180, 60) } : {}),
+        ...(m.noise != null ? { noise: bounded(m.noise, 0, 100, 55) } : {}),
+        gain: bounded(m.gain, 0, 2, 1),
+        pan: bounded(m.pan, -1, 1, 0),
+        pitch: bounded(m.pitch, -12, 12, 0),
+        decay: bounded(m.decay, 0.2, 2, 1),
+        send: bounded(m.send, 0, 1, 0),
+        cycle: Number.isInteger(m.cycle) ? bounded(m.cycle, 0, 224, 0) : 0,
+      };
+    }
+    return out;
+  }
+
+  function cleanHits(hits) {
+    const out = {};
+    for (const [key, o] of Object.entries(hits || {})) {
+      const [id, step] = key.split(':');
+      if (!Object.hasOwn(DL.INST, id) || !/^\d{1,3}$/.test(step) || !o) continue;
+      out[id + ':' + Number(step)] = {
+        velocity: bounded(o.velocity, 0, 127, 0),
+        offset: bounded(o.offset, -40, 40, 0),
+        chance: bounded(o.chance, 0, 100, 100),
+        roll: Math.round(bounded(o.roll, 1, 4, 1)),
+        when: ['fill', 'plain', 'even', 'odd'].includes(o.when) ? o.when : 'always',
+      };
+    }
+    return out;
+  }
+
   function parse(str) {
     const out = [];
     for (const c of str || '') {
@@ -55,12 +94,17 @@
 
   function fromDef(def) {
     const p = {
+      mix: cleanMix(def.mix),
+      hits: cleanHits(def.hits),
+      human: bounded(def.human, 0, 30, 0),
+      bass: !!def.bass,
       id: def.id || null,
       name: def.name || 'Untitled beat',
       bpm: def.bpm || 100,
       swing: def.swing || 50,
       kit: def.kit || 'electro',
       spb: def.spb || 4, // steps per beat
+      unit: def.unit === 8 ? 8 : 4,
       beats: def.beats || 4, // beats per bar
       bars: def.bars || 1,
       tracks: {},
@@ -83,16 +127,40 @@
   }
 
   function toDef(p) {
-    const def = { name: p.name, bpm: p.bpm, swing: p.swing, kit: p.kit, spb: p.spb, beats: p.beats, bars: p.bars, tracks: {} };
+    const def = {
+      v: 2,
+      id: p.id,
+      name: p.name,
+      bpm: p.bpm,
+      swing: p.swing,
+      kit: p.kit,
+      spb: p.spb,
+      unit: p.unit,
+      beats: p.beats,
+      bars: p.bars,
+      tracks: {},
+    };
     DL.INSTRUMENTS.forEach((i) => {
       const a = p.tracks[i.id];
       if (a && a.some(Boolean)) def.tracks[i.id] = trackToString(a, p.spb);
     });
-    return def;
+    if (Object.keys(p.mix).length) def.mix = p.mix;
+    if (Object.keys(p.hits).length) def.hits = p.hits;
+    if (p.human) def.human = p.human;
+    if (p.bass) def.bass = true;
+    return JSON.parse(JSON.stringify(def));
   }
 
   function toText(p) {
-    const lines = [p.name + ' | ' + p.bpm + ' BPM' + (p.swing > 50 ? ' | swing ' + p.swing + '%' : '')];
+    const lines = [
+      p.name +
+        ' | ' +
+        p.bpm +
+        ' BPM | grid ' +
+        [p.spb, p.beats, p.bars].join('x') +
+        (p.unit === 8 ? ' | unit 8' : '') +
+        (p.swing > 50 ? ' | swing ' + p.swing + '%' : ''),
+    ];
     DL.INSTRUMENTS.forEach((i) => {
       const a = p.tracks[i.id];
       if (a && a.some(Boolean)) lines.push(i.short + '  ' + trackToString(a, p.spb));
@@ -102,26 +170,57 @@
 
   function encode(p) {
     const json = JSON.stringify(toDef(p));
-    return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(unescape(encodeURIComponent(json)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  }
+
+  // Read older links and backups through the same boundary as current patterns.
+  function read(def) {
+    if (
+      !def ||
+      typeof def.tracks !== 'object' ||
+      !def.tracks ||
+      Array.isArray(def.tracks) ||
+      (def.v != null && ![1, 2].includes(def.v))
+    )
+      return null;
+    const tracks = {};
+    for (const [id, row] of Object.entries(def.tracks)) {
+      if (!Object.hasOwn(DL.INST, id) || typeof row !== 'string' || row.length > 600 || /[^xXo. |\-]/.test(row))
+        return null;
+      tracks[id] = row;
+    }
+    const beats = def.beats ?? 4,
+      bars = def.bars ?? 1,
+      spb = def.spb ?? 4;
+    if (![2, 3, 4, 5, 6, 7].includes(beats) || ![1, 2, 3, 4].includes(bars) || ![2, 3, 4, 6, 8].includes(spb))
+      return null;
+    return {
+      id: typeof def.id === 'string' && Object.hasOwn(DL.PATTERN_MAP || {}, def.id) ? def.id : null,
+      name: String(def.name || 'Untitled beat').slice(0, 60),
+      bpm: Math.round(bounded(def.bpm, 40, 220, 100)),
+      swing: Math.round(bounded(def.swing, 50, 75, 50)),
+      kit: Object.hasOwn(DL.KITS || { electro: 1, live: 1, boom808: 1 }, def.kit) ? def.kit : 'electro',
+      unit: def.unit === 8 ? 8 : 4,
+      spb,
+      beats,
+      bars,
+      tracks,
+      mix: cleanMix(def.mix),
+      hits: cleanHits(def.hits),
+      human: bounded(def.human, 0, 30, 0),
+      bass: def.bass === true,
+    };
   }
 
   function decode(str) {
     try {
+      if (str.length > 500000) return null;
       const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-      const def = JSON.parse(decodeURIComponent(escape(atob(b64))));
-      if (!def || typeof def !== 'object' || !def.tracks) return null;
-      const clamp = (v, lo, hi, d) => (typeof v === 'number' && v >= lo && v <= hi ? v : d);
-      return {
-        name: String(def.name || 'Untitled beat').slice(0, 60),
-        bpm: clamp(def.bpm, 40, 220, 100),
-        swing: clamp(def.swing, 50, 75, 50),
-        kit: String(def.kit || 'electro'),
-        spb: [2, 3, 4, 6, 8].includes(def.spb) ? def.spb : 4,
-        beats: clamp(def.beats, 2, 7, 4),
-        bars: clamp(def.bars, 1, 4, 1),
-        tracks: def.tracks,
-      };
-    } catch (e) {
+      return read(JSON.parse(decodeURIComponent(escape(atob(b64)))));
+    } catch {
       return null;
     }
   }
@@ -129,9 +228,13 @@
   // Change grid resolution, beats per bar or bar count, keeping every hit that
   // still lands exactly on a step. New bars are filled with copies of the old ones.
   function resize(p, spb, beats, bars) {
-    const oldSpb = p.spb, oldBeats = p.beats, oldBars = p.bars;
-    const oldBar = oldSpb * oldBeats, newBar = spb * beats;
-    const out = {};
+    const oldSpb = p.spb,
+      oldBeats = p.beats,
+      oldBars = p.bars;
+    const oldBar = oldSpb * oldBeats,
+      newBar = spb * beats;
+    const out = {},
+      hits = {};
     Object.keys(p.tracks).forEach((id) => {
       const a = p.tracks[id];
       const b = new Array(newBar * bars).fill(0);
@@ -142,13 +245,23 @@
             const lv = a[src * oldBar + beat * oldSpb + k];
             if (!lv) continue;
             const pos = (k * spb) / oldSpb;
-            if (Number.isInteger(pos)) b[bar * newBar + beat * spb + pos] = lv;
+            if (Number.isInteger(pos)) {
+              const dest = bar * newBar + beat * spb + pos;
+              b[dest] = lv;
+              const o = p.hits[id + ':' + (src * oldBar + beat * oldSpb + k)];
+              if (o) hits[id + ':' + dest] = { ...o };
+            }
           }
         }
       }
       out[id] = b;
     });
-    p.spb = spb; p.beats = beats; p.bars = bars; p.tracks = out;
+    p.spb = spb;
+    p.beats = beats;
+    p.bars = bars;
+    p.tracks = out;
+    p.hits = hits;
+    for (const row of Object.values(p.mix)) row.cycle = Math.min(row.cycle || 0, total(p));
     return p;
   }
 
@@ -164,7 +277,7 @@
     return errs;
   }
 
-  DL.model = { parse, total, fit, fromDef, toDef, toText, encode, decode, resize, validate, LEVEL_GAIN };
+  DL.model = { parse, total, fit, fromDef, toDef, toText, encode, decode, read, resize, validate, LEVEL_GAIN };
 
   // Tiny DOM builder: h('div', {class: 'x', onclick: fn}, child, 'text')
   DL.h = function (tag, attrs) {
@@ -201,8 +314,9 @@
     set(key, val) {
       try {
         localStorage.setItem('drumlab.' + key, JSON.stringify(val));
+        return true;
       } catch (e) {
-        /* ignore */
+        return false;
       }
     },
   };

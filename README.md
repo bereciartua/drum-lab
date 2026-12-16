@@ -14,6 +14,8 @@
   &nbsp;·&nbsp;
   <a href="https://bereciartua.github.io/drum-lab/#/practice">Practice</a>
   &nbsp;·&nbsp;
+  <a href="https://bereciartua.github.io/drum-lab/#/progress">Progress</a>
+  &nbsp;·&nbsp;
   <a href="https://bereciartua.github.io/drum-lab/#/sandbox">Sandbox</a>
   &nbsp;·&nbsp;
   <a href="https://bereciartua.github.io/drum-lab/#/about">About &amp; visual guide</a>
@@ -52,7 +54,8 @@ See the [feature and verification checklist](docs/implementation.md) for entry p
 
 The [About page](https://bereciartua.github.io/drum-lab/#/about) walks through
 a basic rock beat. Select **Visuals** on a player to explore the same beat
-in two ways. Library beats open with both views visible.
+in two ways. Library beats open with both views visible on larger screens.
+On phones, **Visuals** starts closed to leave more room for the grid.
 
 - **Rhythm wheel** — Start at the top and follow one bar clockwise. The
   outer ring matches the top row of the grid. Each ring inward is the next
@@ -101,6 +104,35 @@ own tempo and full sections. Incoming MIDI clock takes precedence over speed.
 - On the [12-step bell pattern](https://bereciartua.github.io/drum-lab/#/beat/bell-12-8), choose **3 against 2**. Follow the top row with one hand and the bottom row with the other.
 - On any editable grid, choose **Hit spacing** for a drum. Each bracket counts steps up to the next hit or the bar line. Change a hit to see the spacing update. Choose **Off** to hide the brackets.
 
+## Your learning dashboard
+
+Open [Progress](https://bereciartua.github.io/drum-lab/#/progress) to pick up
+the next lesson or revisit a missed exercise under **Needs practice**. Each
+segment in a course bar represents one lesson. Expand a part to see the
+lesson titles and their individual milestones.
+
+| Milestone | How to earn it |
+| --- | --- |
+| **Read** | Choose **Next** at the end of the lesson, start the final project from the last lesson, or solve the exercise. |
+| **Completed** | Solve the exercise without **Show answer**. You can use hints and fix mistakes. |
+| **Mastered** | Reset or revisit a completed exercise. Solve it on the first check without hints or the answer. |
+
+The totals build on one another. A mastered lesson counts as completed
+and read. Pressing **Check my beat** twice on the same solution earns
+credit once. Earlier Next clicks count as read, and earlier successful
+exercise checks count as completed.
+
+Progress also lists the 14 activities, favorite beats and the drum parts
+you’ve rebuilt. It stays in this browser. Use **Sandbox → My beats → Backups**
+to move your work to another device.
+
+<a href="https://bereciartua.github.io/drum-lab/#/progress">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/progress-dark.png">
+    <img src="docs/img/progress-light.png" alt="Example dashboard with eight lessons read, seven completed, three mastered and two exercises to revisit" width="100%">
+  </picture>
+</a>
+
 ## Four ways in
 
 ### 1. Learn · a course in 23 short lessons
@@ -132,9 +164,38 @@ Correct the beat, then check again to earn credit.
 Choose **How to play** below the grid for a quick guide to playback, drawing, swing and zoom. Select the same button again or press Escape to close the guide.
 
 Open **Listen & explore** under a grid to hear the click, tap in a tempo or
-see the rhythm as a circle, a five-line drum staff or a timing diagram. Choose a counting subdivision to practise against the grid. **Rhythm DNA** describes density, offbeats, repetition, dynamics and possible syncopations. On small screens
-you can page through up to eight steps at a time. Choose **Full grid** to see
-the entire bar. Expand the player to make it fill the screen.
+see the rhythm as a circle, a five-line drum staff or a timing diagram. Choose a counting subdivision to practise against the grid. **Rhythm DNA** describes density, offbeats, repetition, dynamics and possible syncopations.
+
+#### Phone and keyboard controls
+
+On small screens, page through up to eight steps at a time. **Full grid**
+shows the whole pattern. Use **Expand** to fill the screen with one player.
+Press **?** outside a form field or open **How to play → Keyboard & display**
+to try the alternate beat colors or show one beat per page for larger
+editing targets. Both choices persist in this browser.
+
+| Key | Action |
+| --- | --- |
+| Tab | Move between controls and drum rows |
+| Arrow keys | Move between steps and drums, including across pages |
+| Home / End | Jump to the first or last step |
+| Space / Enter | Edit the focused step |
+| Space outside controls | Start or stop playback |
+| Escape | Close a panel or return from expanded view |
+
+<details>
+  <summary>See the phone layout and display options</summary>
+  <p align="center">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/mobile-dark.png">
+      <img src="docs/img/mobile-light.png" alt="Amen break on a phone with the wheel collapsed and the first eight steps ready to edit" width="42%">
+    </picture>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/display-dark.png">
+      <img src="docs/img/display-light.png" alt="Keyboard shortcuts with one beat per page and alternate beat colors selected" width="42%">
+    </picture>
+  </p>
+</details>
 
 | Part | Lessons |
 | --- | --- |
@@ -155,6 +216,10 @@ the entire bar. Expand the player to make it fill the screen.
 </a>
 
 Search by name or choose a style, or choose **Filters** to narrow the list by level, feel, speed, grid and number of instruments. **Clear all** restores the full library.
+
+Star a beat on its card, detail page or practice page to add it to
+**Favorites**. Combine the Favorites filter with search, style and other
+filters. Select the star again to remove the beat.
 
 Press play on a card to follow the cursor through every bar. Select its
 miniature grid or title to open the beat with the wheel, hit chart and
@@ -212,7 +277,7 @@ for later and use **My beats → Saved beats → Save as** for independent copie
 four sections and sequence. **My beats → Backups** keeps recovery copies
 from before opening shared links or saved projects. Download a JSON backup
 before clearing browser storage. Restoring adds the backed-up projects and
-merges course and practice progress.
+merges course progress, mastery, favorites, activities and beat practice results.
 
 #### Exchange files
 
@@ -236,6 +301,29 @@ activities, including listening quizzes, drum reconstruction, tap timing,
 a simplified playground, sound design, hardware practice and a final
 project based on your sandbox draft. A daily exercise changes at midnight UTC.
 **Beat detective** asks for style, tempo and a musical clue. The final project checks the active draft and offers WAV and MIDI export.
+
+#### Practice any library beat
+
+Choose **Practice** on any of the 58 beats or use **Practice a library beat**
+on the Practice page. Try the [Funky Drummer snare](https://bereciartua.github.io/drum-lab/#/practice/beat/funky-drummer/snare).
+
+1. Choose a drum under **Rebuild**, or choose **Full beat** to start with an empty grid.
+2. Select **Hear the target**. For a tricky passage, set **Loop & speed** and play the target again.
+3. Fill in the missing hits, including accents and ghost notes. Play your version and choose **Check my beat**.
+4. Use the mistake markers to correct your version. After **Show answer**, reset and rebuild to earn credit.
+
+Solved parts get checkmarks in **Rebuild**. The dashboard suggests another
+part to try. These results are tracked separately from course mastery and
+the 14 activities. The original library beat stays intact.
+
+<a href="https://bereciartua.github.io/drum-lab/#/practice/beat/funky-drummer/snare">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/rebuild-dark.png">
+    <img src="docs/img/rebuild-light.png" alt="Funky Drummer practice with a blank snare row between the programmed hi-hat and kick rows" width="100%">
+  </picture>
+</a>
+
+#### Tap timing
 
 In [Tap it back](https://bereciartua.github.io/drum-lab/#/practice/9), listen to
 one bar of snare, then repeat it with Space, a screen tap or a MIDI pad.
@@ -338,8 +426,8 @@ loopback server and isolated browser storage.
 With the local server running, run `node docs/screenshots.cjs` using
 Playwright’s Chromium. For a system installation, use
 `CHROMIUM_PATH=/usr/bin/chromium node docs/screenshots.cjs`. The script
-captures ten views in light and dark mode in `docs/img/`, starting
-each with fresh browser storage.
+captures 14 views in light and dark mode in `docs/img/`. Each uses a fresh
+browser context. The dashboard uses example progress and favorites.
 
 ## Under the hood
 
@@ -357,12 +445,13 @@ libraries. It serves [Inter](fonts/Inter-LICENSE.txt) locally and caches it for 
 | `js/midi.js` | Saves a pattern as a MIDI drum file |
 | `js/patterns.js` | The beat library |
 | `js/lessons.js` | The course text and examples |
-| `js/guide.js` | Player help, guided first beat and tool navigation |
+| `js/guide.js` | Player help, keyboard and display options, guided first beat and tool navigation |
 | `js/devices.js` | The device layer: FM1 mode (key maps, panel, lesson notes) |
 | `js/player.js` | The playable step grid |
 | `js/visuals.js` | Labeled rhythm wheel, hit stacks and step auditioning |
 | `js/rehearsal.js` | Loop and speed controls, rhythm brackets and exercise feedback |
 | `js/app.js` | Pages, challenges and navigation |
+| `js/learning.js` | Local progress, course milestones, favorites and the learning dashboard |
 | `js/timing.js`, `js/io.js` | Shared event timing, MIDI and text import, WAV rendering |
 | `js/catalogue.js`, `js/course.js` | Extra studies, discovery, exercises and language selection |
 | `js/ui.js`, `js/views.js` | Controls, visualisations, comparisons and guided builds |

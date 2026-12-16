@@ -6,7 +6,11 @@ const views = [
   { name: 'home', route: '', end: '.home-demo' },
   { name: 'lesson', route: 'learn/syncopation', end: '.exhibit + .exhibit' },
   { name: 'feedback', route: 'learn/syncopation', end: '.player:has(.challenge)', crop: true },
+  { name: 'progress', route: 'progress', end: '.dashboard' },
   { name: 'library', route: 'library', end: '.beat-card', padding: 12 },
+  { name: 'rebuild', route: 'practice/beat/funky-drummer/snare', end: '.practice-card' },
+  { name: 'mobile', route: 'beat/amen', width: 390, end: '.player-tools', padding: 10 },
+  { name: 'display', route: 'beat/amen', width: 390, end: '.key-guide', padding: 0 },
   { name: 'beat', route: 'beat/funky-drummer', end: '.beat-page > ul', padding: 14 },
   { name: 'loop', route: 'beat/amen', end: '.player', crop: true },
   { name: 'sandbox', route: 'sandbox', end: '.tool-menu' },
@@ -15,15 +19,40 @@ const views = [
   { name: 'fm1', route: 'beat/house', end: '.player', crop: true },
 ];
 
-async function capture(browser, colorScheme, { name, route, end, crop, padding = 24 }) {
+async function capture(browser, colorScheme, { name, route, end, crop, padding = 24, width = 1200 }) {
   // Fresh storage for every image, including lesson progress and FM1 mode.
   const page = await browser.newPage({
-    viewport: { width: 1200, height: 2000 }, deviceScaleFactor: 2,
+    viewport: { width, height: name === 'display' ? 920 : 2000 }, deviceScaleFactor: 2,
     colorScheme, reducedMotion: 'reduce',
   });
   await page.goto('http://127.0.0.1:4173/#/' + route);
   await page.locator('input[name="theme"][value="' + colorScheme + '"]').check();
   const button = (name) => page.getByRole('button', { name, exact: true });
+  if (name === 'progress') {
+    // Example progress in this isolated screenshot context only.
+    await page.evaluate(() => {
+      DL.store.set('progress', {
+        done: { hats: true },
+        challenges: {
+          'pulse:extra': true, 'grid:9': true, 'three-voices:5': true, 'kick:7': true,
+          'rock:extra': true, 'funk-breaks:extra': true, 'kick-sweep:1': true,
+          'beat:basic-rock:all': true, 'beat:funky-drummer:kick': true,
+        },
+        mastered: { pulse: true, grid: true, rock: true },
+        review: { dynamics: true },
+        favorites: { 'basic-rock': true, 'funky-drummer': true, house: true },
+      });
+      DL.store.set('practice', { 0: true, 1: true, 3: true, 4: true });
+      DL.route();
+    });
+  }
+  if (name === 'library' || name === 'rebuild') await page.locator('.favorite').first().click();
+  if (name === 'display') {
+    await page.locator('#view').evaluate((el) => el.focus({ preventScroll: true }));
+    await page.keyboard.press('?');
+    await page.getByLabel('Show one beat per page when zoomed').check();
+    await page.getByLabel('Use alternate beat colors').check();
+  }
   if (name === 'feedback') {
     const exercise = page.locator(end);
     const rim = (s) => exercise.locator('.cell[data-t=rim][data-s="' + s + '"]');
@@ -72,8 +101,8 @@ async function capture(browser, colorScheme, { name, route, end, crop, padding =
   await page.screenshot({
     path: path.join(__dirname, 'img', file),
     clip: {
-      x: left, y: top, width: left ? Math.ceil(box.width) + 2 * padding : 1200,
-      height: Math.ceil(box.y + box.height) + padding - top,
+      x: left, y: top, width: left ? Math.ceil(box.width) + 2 * padding : width,
+      height: name === 'display' ? page.viewportSize().height : Math.ceil(box.y + box.height) + padding - top,
     },
   });
   console.log(file);

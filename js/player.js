@@ -445,18 +445,25 @@
         s = +c.dataset.s;
       this.setStep(id, s, nextLevel(this.pattern.tracks[id][s]), true);
     });
-    // Arrow keys move between squares.
+    // Keep one Tab stop per drum, at the last step visited in that row.
+    g.addEventListener('focusin', (e) => {
+      const cell = e.target.closest('.cell');
+      if (!cell) return;
+      for (const other of this.cellMap[cell.dataset.t])
+        if (other.tabIndex === 0 && other !== cell) other.tabIndex = -1;
+      cell.tabIndex = 0;
+    });
     g.addEventListener('keydown', (e) => {
       const c = e.target.closest && e.target.closest('.cell');
       if (!c) return;
       const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       const dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-      if (!dx && !dy) return;
+      if (!dx && !dy && e.key !== 'Home' && e.key !== 'End') return;
       e.preventDefault();
       const n = M.total(this.pattern);
       const order = this.trackOrder.filter((id) => !this.cellMap[id][0].closest('.track').hidden);
       const ti = order.indexOf(c.dataset.t) + dy;
-      const s = (+c.dataset.s + dx + n) % n;
+      const s = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (+c.dataset.s + dx + n) % n;
       const id = order[Math.max(0, Math.min(order.length - 1, ti))];
       const target = this.cellMap[id]?.[s];
       if (target) {

@@ -16,6 +16,7 @@ for (const name of [
   'sound',
   'profiles',
   'rhythm',
+  'learning',
 ])
   require('../js/' + name + '.js');
 const {
@@ -23,6 +24,23 @@ const {
   DEVICES: { sloop },
   timing: T,
 } = DL;
+test('older Next links count as read, and only lesson exercises count toward course progress', () => {
+  const { load, next, status } = DL.learning;
+  const data = load({
+    done: { pulse: true },
+    challenges: { 'grid:9': true, 'practice:3': true, 'beat:house:all': true, 'rock:extra': true },
+  });
+  assert.deepEqual(status(data, DL.LESSON_MAP.pulse), {
+    read: true, completed: false, mastered: false, review: true,
+  });
+  assert.deepEqual(status(data, DL.LESSON_MAP.grid), {
+    read: true, completed: true, mastered: false, review: false,
+  });
+  assert.equal(next(data).id, 'three-voices');
+  assert.equal(DL.LESSONS.filter((l) => status(data, l).completed).length, 2);
+  assert.equal(status(data, DL.LESSON_MAP.rock).completed, true);
+  assert.equal(DL.learning.beatResult(data, DL.PATTERN_MAP.house), 'Full beat solved');
+});
 test('all definitions and course references', () => {
   const defs = [...DL.PATTERNS];
   for (const lesson of DL.LESSONS) {

@@ -373,8 +373,7 @@
             names.add(value);
           }
           if (!store.set('saved', [...all, ...list])) return DL.toast('Not enough storage');
-          const pr = store.get('progress', { done: {}, challenges: {} });
-          for (const k of ['done', 'challenges']) pr[k] = { ...data.progress?.[k], ...pr[k] };
+          const pr = DL.learning.load(data.progress);
           if (
             !store.set('practice', { ...data.practice, ...store.get('practice', {}) }) ||
             !store.set('progress', pr)

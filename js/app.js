@@ -8,17 +8,20 @@
  *   #/sandbox[/<data>] free play, optionally loading a shared beat
  *   #/about            project and visual guide
  *   #/practice[/<id>] exercise, daily challenge or shared task
+ *   #/progress        course milestones, exercises and favorites
  */
 (function () {
   'use strict';
   const DL = window.DL;
   const h = DL.h;
   const M = DL.model;
+  const learning = DL.learning;
   const view = document.getElementById('view');
 
   let players = [];
   let cleanups = [];
   let libraryGenre = 'all';
+  let favoritesOnly = false;
 
   function mount(def, opts) {
     const pl = new DL.Player(def, opts);
@@ -33,25 +36,6 @@
     players = [];
     cleanups.forEach((fn) => fn());
     cleanups = [];
-  }
-
-  /* ---------- progress ---------- */
-  function progress() {
-    return DL.store.get('progress', { done: {}, challenges: {} });
-  }
-  function markDone(lessonId) {
-    const pr = progress();
-    pr.done[lessonId] = true;
-    if (!DL.store.set('progress', pr)) toast('Progress could not be saved');
-  }
-  function markChallenge(key) {
-    const pr = progress();
-    pr.challenges[key] = true;
-    if (!DL.store.set('progress', pr)) toast('Progress could not be saved');
-  }
-  function nextLesson() {
-    const pr = progress();
-    return DL.LESSONS.find((l) => !pr.done[l.id]) || DL.LESSONS[0];
   }
 
   /* ---------- small UI helpers ---------- */
@@ -170,7 +154,7 @@
   }
 
   // Card with a play button that previews a library beat in place.
-  function beatCard(def) {
+  function beatCard(def, onFavorite, favorites) {
     const art = h('a', { class: 'beat-card-art', href: '#/beat/' + def.id, html: miniGrid(def),
       tabindex: '-1', 'aria-label': 'Open ' + def.name });
     const cursor = art.querySelector('.mini-cursor');
@@ -216,6 +200,7 @@
         ),
         h('p', { class: 'beat-card-blurb' }, def.blurb),
       ),
+      h('div', { class: 'beat-actions' }, learning.favoriteButton(def, onFavorite, favorites), learning.practiceLink(def)),
     );
   }
 
@@ -255,13 +240,21 @@
     return { pass, rows, mistakes };
   }
 
-  function challengeEl(player, ch, key, onPass) {
+  function challengeEl(player, ch, key, onResult) {
     const es = !!ch.es;
+    const lesson = DL.LESSON_MAP[key.split(':')[0]];
     const review = DL.mistakeGuide(player, es);
     let revealed = false,
+      missed = false,
+      credited = false,
       hints = 0;
+    function markMissed() {
+      if (!missed && !credited && lesson && learning.record(key, false)) onResult?.(false);
+      missed = true;
+    }
     const hint = () => {
       review.clear();
+      hints++;
       const res = checkChallenge(player, ch.target, es);
       if (res.pass) return show(res);
       const { id, s, w, g } = res.mistakes[0],
@@ -275,7 +268,7 @@
           ? 'Remove this hit'
           : 'Change to ' + ['', 'ghost', 'normal', 'accent'][w];
       result.textContent =
-        ++hints === 1
+        hints === 1
           ? text + ' · listen to the ' + (beat <= p.beats / 2 ? 'first' : 'second') + ' half.'
           : hints === 2
             ? text + ' · check beat ' + beat + '.'
@@ -312,11 +305,21 @@
             ? 'Ya viste la solución. Reinicia y vuelve a intentarlo para registrar el logro.'
             : 'Answer shown. Reset and rebuild it for independent credit.';
         else {
-          markChallenge(key);
-          onPass?.();
+          if (!credited) {
+            credited = learning.record(key, true, !hints && !missed);
+            onResult?.(true);
+          }
           box.classList.add('solved');
+          if (lesson && credited) {
+            const state = learning.status(learning.load(), lesson);
+            result.append(h('p', { class: 'milestone' },
+              state.mastered ? (es ? '¡Lección dominada!' : 'Lesson mastered!')
+                : es ? 'Lección completada. Reinicia y acierta a la primera sin pistas para dominarla.'
+                  : 'Lesson completed. Reset and solve it on your first check without hints to earn mastery.'));
+          }
         }
       } else {
+        markMissed();
         result.append(
           h(
             'ul',
@@ -351,6 +354,7 @@
             class: 'mbtn',
             onclick: () => {
               revealed = true;
+              markMissed();
               review.clear();
               player.applyTracks(ch.target);
               result.textContent = '';
@@ -379,6 +383,8 @@
     player.el.addEventListener('resetbeat', () => {
       review.clear();
       revealed = false;
+      credited = false;
+      missed = false;
       hints = 0;
     });
     return box;
@@ -387,10 +393,11 @@
   /* ---------- views ---------- */
   function renderHome() {
     document.title = 'Drum Lab';
-    const pr = progress();
-    const doneCount = DL.LESSONS.filter((l) => pr.done[l.id]).length;
-    const next = nextLesson();
-    const started = doneCount > 0;
+    const pr = learning.load();
+    const states = DL.LESSONS.map((l) => learning.status(pr, l));
+    const doneCount = states.filter((s) => s.completed).length;
+    const next = learning.next(pr);
+    const started = states.some((s) => s.read || s.review);
 
     const demo = mount(DL.PATTERN_MAP.house, { sandboxLink: true, heroWheel: true });
     const choose = h('select', {
@@ -468,8 +475,8 @@
           ' of ' +
           DL.LESSONS.length +
           ' lessons complete · ' +
-          Object.keys(pr.challenges).filter((k) => !k.startsWith('practice:')).length +
-          ' challenges solved',
+          states.filter((s) => s.mastered).length + ' mastered · ',
+        h('a', { href: '#/progress' }, 'View progress →'),
       ),
       h('progress', { max: DL.LESSONS.length, value: String(doneCount), 'aria-label': 'Course progress' }),
       DL.PARTS.map((part, pi) =>
@@ -483,7 +490,7 @@
             DL.LESSONS.filter((l) => l.part === part.id).map((l) =>
               h(
                 'li',
-                { class: pr.done[l.id] ? 'done' : '' },
+                { class: states[l.index].completed ? 'done' : '' },
                 h('a', { href: '#/learn/' + l.id }, l.title),
                 h('span', { class: 'outline-sum' }, l.summary),
               ),
@@ -502,7 +509,7 @@
     );
   }
 
-  function renderBlock(b, lesson, i) {
+  function renderBlock(b, lesson, i, onResult) {
     switch (b.t) {
       case 'p':
         return h('p', { html: b.html });
@@ -591,6 +598,7 @@
                 }
               : b.challenge,
             lesson.id + ':' + i,
+            onResult,
           );
           pl.el.append(challenge);
         }
@@ -612,12 +620,12 @@
   function renderLearn(id) {
     const lesson = Object.hasOwn(DL.LESSON_MAP, id) && DL.LESSON_MAP[id];
     if (!lesson) {
-      location.replace('#/learn/' + nextLesson().id);
+      location.replace('#/learn/' + learning.next(learning.load()).id);
       return;
     }
     const { es, title, part: partName } = DL.course;
     document.title = title(lesson) + ' · Drum Lab';
-    const pr = progress();
+    const pr = learning.load();
     const partIndex = DL.PARTS.findIndex((p) => p.id === lesson.part);
 
     const toc = h(
@@ -640,7 +648,7 @@
                   'a',
                   {
                     href: '#/learn/' + l.id,
-                    class: (l.id === lesson.id ? 'current ' : '') + (pr.done[l.id] ? 'done' : ''),
+                    class: (l.id === lesson.id ? 'current ' : '') + (learning.status(pr, l).completed ? 'done' : ''),
                     'aria-current': l.id === lesson.id ? 'page' : null,
                   },
                   h('span', { class: 'toc-n' }, String(l.index + 1)),
@@ -662,6 +670,13 @@
 
     const prev = DL.LESSONS[lesson.index - 1];
     const next = DL.LESSONS[lesson.index + 1];
+    const status = h('a', { class: 'lesson-status', href: '#/progress' });
+    function updateStatus() {
+      const state = learning.status(learning.load(), lesson);
+      toc.querySelector('.current').classList.toggle('done', state.completed);
+      status.textContent = learning.label(state, es) + (es ? ' · Mi progreso →' : ' · My progress →');
+    }
+    updateStatus();
     const article = h(
       'article',
       { class: 'lesson prose', lang: es ? 'es' : 'en' },
@@ -679,9 +694,10 @@
           DL.LESSONS.length,
       ),
       h('h1', null, title(lesson)),
+      status,
       h('p', { class: 'lead' }, es ? DL.course.spanish[lesson.index][1] : lesson.summary),
-      lesson.blocks.map((b, i) => renderBlock(es ? DL.es.translate(lesson, b, i) : b, lesson, i)),
-      DL.course.exercise(lesson, (b) => renderBlock(b, lesson, 'extra')),
+      lesson.blocks.map((b, i) => renderBlock(es ? DL.es.translate(lesson, b, i) : b, lesson, i, updateStatus)),
+      DL.course.exercise(lesson, (b) => renderBlock(b, lesson, 'extra', updateStatus)),
       lesson.id === 'device' && !es
         ? deviceInvite('Turn on FM1 mode and this page fills in with the exact buttons.')
         : null,
@@ -704,12 +720,12 @@
         next
           ? h(
               'a',
-              { class: 'btn primary', href: '#/learn/' + next.id, onclick: () => markDone(lesson.id) },
+              { class: 'btn primary', href: '#/learn/' + next.id, onclick: () => learning.markRead(lesson.id) },
               (es ? 'Siguiente · ' : 'Next · ') + title(next) + ' →',
             )
           : h(
               'a',
-              { class: 'btn primary', href: '#/practice/13', onclick: () => markDone(lesson.id) },
+              { class: 'btn primary', href: '#/practice/13', onclick: () => learning.markRead(lesson.id) },
               es ? 'Proyecto final →' : 'Start the final project →',
             ),
       ),
@@ -724,30 +740,54 @@
       () => draw(),
       () => {
         libraryGenre = 'all';
+        favoritesOnly = false;
       },
     );
+    const favorites = h('button', { type: 'button', class: 'chip', onclick: () => {
+      favoritesOnly = !favoritesOnly;
+      draw();
+    } });
+    function syncFavorites(data) {
+      const n = DL.PATTERNS.filter((d) => data.favorites[d.id]).length;
+      favorites.textContent = 'Favorites (' + n + ')';
+      favorites.setAttribute('aria-pressed', String(favoritesOnly));
+    }
+    function changed(data) {
+      if (!favoritesOnly) return syncFavorites(data);
+      const index = [...list.querySelectorAll('.favorite')].indexOf(document.activeElement);
+      draw();
+      const remaining = list.querySelectorAll('.favorite');
+      (remaining[Math.min(index, remaining.length - 1)] || favorites).focus();
+    }
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by style' });
     const draw = () => {
       DL.transport.stop();
       list.textContent = '';
+      const data = learning.load();
+      syncFavorites(data);
       chips
         .querySelectorAll('button')
         .forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === libraryGenre ? 'true' : 'false'));
       DL.GENRES.filter((g) => libraryGenre === 'all' || g.id === libraryGenre).forEach((g) => {
-        const group = DL.PATTERNS.filter((p) => p.genre === g.id && filters.match(p));
+        const group = DL.PATTERNS.filter((p) =>
+          p.genre === g.id && (!favoritesOnly || data.favorites[p.id]) && filters.match(p));
         if (!group.length) return;
         list.append(
           h(
             'section',
             { class: 'library-genre' },
             h('h2', null, g.name),
-            h('div', { class: 'card-grid' }, group.map(beatCard)),
+            h('div', { class: 'card-grid' }, group.map((def) => beatCard(def, changed, data.favorites))),
           ),
         );
       });
-      filters.update(list.querySelectorAll('.beat-card').length, libraryGenre !== 'all');
-      if (!list.children.length) list.append(DL.ui.note('No matching beats. Try clearing a filter.'));
+      filters.update(list.querySelectorAll('.beat-card').length, libraryGenre !== 'all' || favoritesOnly);
+      if (!list.children.length) list.append(DL.ui.note(
+        favoritesOnly && !DL.PATTERNS.some((d) => data.favorites[d.id])
+          ? 'No favorites yet. Turn off Favorites and star a beat to save it here.'
+          : 'No matching beats. Try clearing a filter.'));
     };
+    filters.el.querySelector('.tools-row input').after(favorites);
     [{ id: 'all', name: 'All styles' }].concat(DL.GENRES).forEach((g) => {
       chips.append(
         h(
@@ -797,7 +837,7 @@
       stepNumbers: (def.spb || 4) <= 4,
       sandboxLink: true,
       deviceOpen: true,
-      visualsOpen: true,
+      visualsOpen: !matchMedia('(max-width: 640px)').matches,
     });
     const related = DL.catalogue.related(def);
     DL.build(pl);
@@ -823,7 +863,9 @@
       h(
         'article',
         { class: 'beat-page prose' },
-        h('p', { class: 'eyebrow' }, h('a', { href: '#/library' }, 'Beat library'), ' · ' + genreName(def.genre)),
+        h('div', { class: 'beat-heading' },
+          h('p', { class: 'eyebrow' }, h('a', { href: '#/library' }, 'Beat library'), ' · ' + genreName(def.genre)),
+          h('div', { class: 'beat-actions' }, learning.favoriteButton(def), learning.practiceLink(def))),
         h('h1', null, def.name),
         h('p', { class: 'lead' }, def.blurb),
         pl.el,
@@ -903,7 +945,8 @@
         ', train your ear in ', h('a', { href: '#/practice' }, 'Practice'), ' or make your own in the ', h('a', { href: '#/sandbox' }, 'sandbox'), '. Choose a profile from Hardware for step-by-step instructions. The ',
         h('a', { href: '#/learn/device' }, 'FM1 guide'), ' maps the steps to an M-VAVE FM-1 running Sloop.'),
       h('h2', null, 'What stays in your browser'),
-      h('p', null, 'Your browser synthesizes the drums and stores your progress and saved beats on this device. Clearing site data removes them. Copy a link to share one section, or choose My beats → Backups in the sandbox to download your projects and progress.')
+      h('p', null, 'Your browser synthesizes the drums and stores your ', h('a', { href: '#/progress' }, 'progress and favorites'),
+        ' alongside your saved beats on this device. Clearing site data removes them. Copy a link to share one section, or choose My beats → Backups in the sandbox to download your projects, progress and favorites.')
     ));
   }
 
@@ -923,11 +966,12 @@
     });
 
     if (name === 'learn') renderLearn(arg);
+    else if (name === 'progress') learning.dashboard(view);
     else if (name === 'library') renderLibrary();
     else if (name === 'beat') renderBeat(arg);
     else if (name === 'sandbox') DL.workspace({ view, mount, arg, copyText, cleanups, miniGrid });
     else if (name === 'about') renderAbout();
-    else if (name === 'practice') DL.practice.practice({ view, mount, arg, challengeEl, cleanups });
+    else if (name === 'practice') DL.practice.practice({ view, mount, arg, challengeEl, cleanups, beatOptions });
     else renderHome();
     window.scrollTo(0, 0);
     view.focus({ preventScroll: true });
@@ -941,8 +985,10 @@
     if (!players.length) return;
     e.preventDefault();
     if (DL.transport.isPlaying()) DL.transport.stop();
-    // Return to the grid that was played last, if it is still on the page.
-    else DL.transport.play(players.includes(DL.transport.last) ? DL.transport.last : players[0]);
+    else {
+      const expanded = players.find((p) => p.el.classList.contains('expanded'));
+      DL.transport.play(expanded || (players.includes(DL.transport.last) ? DL.transport.last : players[0]));
+    }
   });
 
   DL.route = route;

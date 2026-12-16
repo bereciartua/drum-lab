@@ -93,9 +93,53 @@
     );
     return box;
   }
-  function practice({ view, mount, arg, challengeEl, cleanups }) {
+  function practice({ view, mount, arg, challengeEl, cleanups, beatOptions }) {
     document.title = 'Practice · Drum Lab';
     const [type, track, encoded] = arg?.split('/') || [];
+    const library = type === 'beat' && Object.hasOwn(DL.PATTERN_MAP, track) && DL.PATTERN_MAP[track];
+    const picker = h('select', {
+      'aria-label': 'Practice a library beat',
+      onchange: () => { if (picker.value) location.hash = '#/practice/beat/' + picker.value; },
+    }, h('option', { value: '', disabled: true }, 'Choose a beat…'), beatOptions());
+    picker.value = library ? library.id : '';
+    if (type === 'beat' && !library) {
+      location.replace('#/library');
+      return;
+    }
+    const body = h('section', { class: 'practice-card' });
+    if (library) {
+      const { name, id, tracks } = library;
+      const voices = Object.keys(tracks);
+      const voice = encoded === 'all' || voices.includes(encoded) ? encoded
+        : voices.includes('kick') ? 'kick' : voices[0];
+      const part = select('Rebuild', [
+        ...voices.map((v) => [v, DL.INST[v].name]), ['all', 'Full beat'],
+      ], voice, (v) => { location.hash = '#/practice/beat/' + id + '/' + v; });
+      const score = h('span', { role: 'status', class: 'hint' });
+      const update = () => {
+        const data = DL.learning.load();
+        score.textContent = DL.learning.beatResult(data, library);
+        for (const option of part.options) {
+          const v = option.value;
+          const done = data.challenges['beat:' + id + ':' + v];
+          option.textContent = (v === 'all' ? 'Full beat' : DL.INST[v].name) + (done ? ' ✓' : '');
+        }
+      };
+      document.title = 'Practice ' + name + ' · Drum Lab';
+      view.append(
+        h('p', { class: 'eyebrow' }, h('a', { href: '#/practice' }, 'Practice'), ' · Beat library'),
+        h('h1', null, name),
+        row(label('Practice a library beat', picker), label('Rebuild', part),
+          DL.learning.favoriteButton(library), score),
+        body,
+        h('nav', { class: 'lesson-nav' },
+          h('a', { href: '#/beat/' + id }, '← Explore this beat'),
+          h('a', { class: 'btn small', href: '#/progress' }, 'My progress →')),
+      );
+      update();
+      rebuild(library, voice === 'all' ? voices : [voice], 'beat:' + id + ':' + voice, update);
+      return;
+    }
     const shared = type === 'task' ? M.decode(encoded || '') : null;
     const daily = type === 'daily';
     const day = new Date().toISOString().slice(0, 10);
@@ -122,13 +166,13 @@
         (data[day] ? 'Daily exercise complete' : 'Try today’s challenge');
     }
     progress();
-    const body = h('section', { class: 'practice-card' });
     const href = (i) => '#/practice/' + i;
     view.append(
       h('p', { class: 'eyebrow' }, 'Train your ear'),
       h('h1', null, 'Practice'),
       row(
         label('Activity', pick),
+        label('Practice a library beat', picker),
         h('a', { class: 'btn small', href: href('daily') }, 'Daily challenge'),
         [10, 11, 13].includes(index)
           ? null
@@ -163,8 +207,16 @@
       Math.floor(seed / 2),
     );
     const basic = DL.PATTERN_MAP['basic-rock'];
-    function listen(def, text = 'Listen') {
-      const b = button(text, () => DL.transport.toggle(source), 'btn primary');
+    function listen(def, text = 'Listen', player) {
+      const b = button(text, () => {
+        if (player) {
+          const { bpm, swing, kit } = player.pattern;
+          Object.assign(source.pattern, { bpm, swing, kit });
+          source.speed = player.speed;
+          source.loopRange = player.loopRange;
+        }
+        DL.transport.toggle(source);
+      }, 'btn primary');
       const source = {
         fixedTempo: true,
         pattern: M.fromDef({ ...def, name: 'Listening exercise' }),
@@ -497,24 +549,27 @@
             : index === 5
               ? voices
               : [choose(voices, seed)];
+      rebuild(d, ids, 'practice:' + index, () => progress(true), index === 6);
+    }
+    function rebuild(d, ids, key, pass, accents = false) {
       const tracks = { ...d.tracks },
         target = {};
       for (const id of ids) {
         target[id] = tracks[id];
-        tracks[id] = index === 6 ? tracks[id].replace(/[oX]/g, 'x') : '';
+        tracks[id] = accents ? tracks[id].replace(/[oX]/g, 'x') : '';
       }
       const targetSound = { ...d, hits: {}, human: 0, bass: false, mix: {} };
       body.append(
         note(
           'Listen to the target first. ' +
-            (index === 6
+            (accents
               ? 'Use Accent and Ghost to match the loud and soft hits.'
               : 'Draw the missing hits on ' + ids.map((i) => DL.INST[i].name).join(', ') + '.') +
             ' Press ▶ to hear your version, then choose Check my beat.',
         ),
       );
-      listen(targetSound, 'Hear the target');
       const pl = mount({ ...targetSound, name: 'Your version', tracks }, { stepNumbers: true, sandboxLink: true });
+      listen(targetSound, 'Hear the target', pl);
       body.append(pl.el);
       pl.el.append(
         challengeEl(
@@ -524,11 +579,11 @@
             target,
             success: 'Now try your own variation.',
           },
-          'practice:' + index,
-          () => progress(true),
+          key,
+          pass,
         ),
       );
     }
   }
-  DL.practice = { practice, teacher };
+  DL.practice = { practice, teacher, modes };
 })(window.DL);

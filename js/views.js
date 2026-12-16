@@ -69,7 +69,8 @@
     const el = pl.el;
     const es = pl.opts.es;
     const mobile = matchMedia('(max-width: 640px)');
-    let zoom = mobile.matches,
+    const large = () => document.documentElement.classList.contains('large-steps');
+    let zoom = mobile.matches || large(),
       start = 0;
     const pageName = h('span', { class: 'page-number' });
     const zoomBtn = button('', () => {
@@ -80,16 +81,21 @@
     });
     const prev = button('‹', () => change(-1)),
       next = button('›', () => change(1));
-    prev.setAttribute('aria-label', 'Previous steps');
-    next.setAttribute('aria-label', 'Next steps');
+    prev.title = es ? 'Pasos anteriores' : 'Previous steps';
+    next.title = es ? 'Pasos siguientes' : 'Next steps';
+    prev.setAttribute('aria-label', prev.title);
+    next.setAttribute('aria-label', next.title);
     const pager = row(zoomBtn, prev, pageName, next);
+    const announcement = h('span', { class: 'sr-only', role: 'status' });
+    pager.append(announcement);
     pager.classList.add('page-tools');
-    const size = () => pl.pattern.spb * Math.floor(8 / pl.pattern.spb);
+    const size = () => large() ? pl.pattern.spb : pl.pattern.spb * Math.floor(8 / pl.pattern.spb);
     function change(n) {
       const len = M.total(pl.pattern);
       pl.manualPage = DL.transport.isPlaying(pl);
       start = ((Math.floor(start / size()) + n + Math.ceil(len / size())) % Math.ceil(len / size())) * size();
       pl.refreshView();
+      announcement.textContent = (es ? 'Pasos ' : 'Steps ') + pageName.textContent;
     }
     pl.showStep = (s) => {
       if (zoom && (s < start || s >= start + size())) {
@@ -105,7 +111,7 @@
       if (!zoom) start = 0;
       pl.grid.classList.toggle('zoom', zoom);
       zoomBtn.textContent = zoom ? (es ? 'Cuadrícula entera' : 'Full grid') : es ? 'Acercar' : 'Zoom';
-      pageName.textContent = start + 1 + '–' + end + ' / ' + n;
+      pageName.textContent = start + 1 + '–' + end + '/' + n;
       for (const item of [prev, next, pageName]) item.hidden = !zoom || n <= size();
       for (const line of pl.grid.children) {
         const beatCount = line.querySelector('.row').querySelectorAll('.beat').length;
@@ -126,12 +132,16 @@
       pl.refreshPractice?.();
     };
     const resize = () => {
-      zoom = mobile.matches;
-      start = 0;
+      zoom = mobile.matches || large();
+      start = pl.grid.contains(document.activeElement) ? Number(document.activeElement.dataset.s || 0) : 0;
       pl.refreshView();
     };
     mobile.addEventListener('change', resize);
-    el.addEventListener('dispose', () => mobile.removeEventListener('change', resize));
+    document.addEventListener('stepsizechange', resize);
+    el.addEventListener('dispose', () => {
+      mobile.removeEventListener('change', resize);
+      document.removeEventListener('stepsizechange', resize);
+    });
     pl.refreshView();
     const trackFocus = pl.opts.allTracks
       ? null
@@ -257,7 +267,8 @@
     pl.updateVisual = (s) => {
       const p = pl.pattern;
       if (s < 0) pl.manualPage = false;
-      if (s >= 0 && s < M.total(p) && zoom && !pl.manualPage) pl.showStep(s);
+      if (s >= 0 && s < M.total(p) && zoom && !pl.manualPage &&
+          !pl.grid.querySelector('.cell:focus-visible')) pl.showStep(s);
       if (!aids.open) return;
       if (s < 0) count.textContent = '';
       const hand = art.querySelector('.wheel svg path');
@@ -267,16 +278,40 @@
           'rotate(' + (DL.timing.at(p, Math.max(0, s)) * 360) / (p.beats * p.bars) + ' 130 130)',
         );
     };
-    pager.prepend(
-      button(es ? 'Expandir' : 'Expand', (e) => {
-        const big = el.classList.toggle('expanded');
-        e.currentTarget.textContent = big ? (es ? 'Reducir' : 'Collapse') : es ? 'Expandir' : 'Expand';
-        if (big) el.focus();
-      }),
-    );
+    // Keep the player in its original context while excluding background
+    // controls from keyboard and screen-reader navigation in expanded view.
+    const background = [];
+    function restore() {
+      for (const node of background.splice(0)) node.inert = false;
+      for (const attr of ['role', 'aria-modal', 'aria-label']) el.removeAttribute(attr);
+    }
+    const expand = button(es ? 'Expandir' : 'Expand', () => {
+      const big = el.classList.toggle('expanded');
+      expand.textContent = big ? (es ? 'Reducir' : 'Collapse') : es ? 'Expandir' : 'Expand';
+      expand.setAttribute('aria-expanded', String(big));
+      if (big) {
+        for (let node = el; node !== document.body; node = node.parentElement) {
+          for (const other of node.parentElement.children) {
+            if (other === node || other.inert || other.matches('#toast, script')) continue;
+            other.inert = true;
+            background.push(other);
+          }
+        }
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        el.setAttribute('aria-label', es ? 'Secuenciador ampliado' : 'Expanded sequencer');
+        el.focus();
+      } else {
+        restore();
+        expand.focus();
+      }
+    });
+    expand.setAttribute('aria-expanded', 'false');
+    pager.prepend(expand);
+    el.addEventListener('dispose', restore);
     el.tabIndex = -1;
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && el.classList.contains('expanded')) pager.firstChild.click();
+      if (e.key === 'Escape' && el.classList.contains('expanded')) expand.click();
     });
     el.querySelector('.player-bar').append(pager);
     DL.guide.playerTools(pl, aids);

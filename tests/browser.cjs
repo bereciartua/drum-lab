@@ -316,6 +316,7 @@ async function test(browser) {
   await btn('Show answer').click();
   await btn('Check my beat').click();
   assert.equal((await storage('progress'))?.challenges?.['grid:9'], undefined);
+  assert.match(await loc('.lesson-status').textContent(), /In progress/);
   await loc('.challenge').evaluate((c) => c.closest('.player').querySelector('.tools-right button').click());
   await loc('.challenge').evaluate((c) =>
     [2, 6, 10, 14].forEach((s) =>
@@ -332,6 +333,41 @@ async function test(browser) {
   await loc('.skip').focus();
   await page.keyboard.press('Enter');
   assert(page.url().endsWith('#/learn/grid'));
+  // A fresh, unassisted pass is required for mastery.
+  const resetGrid = () => exercise.getByRole('button', { name: 'Reset', exact: true }).click();
+  const solveGrid = async () => {
+    await exercise.evaluate((el) => {
+      for (const i of [2, 6, 10, 14]) el.querySelector('[data-t=chh][data-s="' + i + '"]').click();
+    });
+    await btn('Check my beat').click();
+  };
+  await resetGrid();
+  await btn('Hint').click();
+  await solveGrid();
+  await btn('Check my beat').click();
+  assert.equal((await storage('progress')).mastered.grid, undefined);
+  await resetGrid();
+  await btn('Check my beat').click();
+  await go('progress');
+  assert(await loc('.dashboard-side a[href="#/learn/grid"]').isVisible());
+  await go('learn/grid');
+  await btn('Check my beat').click();
+  await solveGrid();
+  assert.equal((await storage('progress')).mastered.grid, undefined);
+  await resetGrid();
+  await solveGrid();
+  assert.match(await loc('.lesson-status').textContent(), /Mastered/);
+  await go('learn/pulse');
+  await page.locator('.lesson-nav .primary').click();
+  await go('progress');
+  await page.reload();
+  assert.equal((await storage('progress')).mastered.grid, true);
+  assert.equal(await page.locator('.dashboard-side a[href="#/learn/grid"]').count(), 0);
+  assert.equal(await loc('.recommendation a').getAttribute('href'), '#/learn/three-voices');
+  await loc('.part-row summary').click();
+  assert.match(await loc('.part-row li').textContent(), /Read/);
+  assert.match(await page.locator('.part-row li').nth(1).textContent(), /Mastered/);
+  console.log('Read, completed, review, assisted retries and independent mastery passed');
   await go('beat/basic-rock');
   await btn('Build this beat').click();
   await btn('Start').click();
@@ -362,6 +398,57 @@ async function test(browser) {
   await loc('.card-play').click();
   assert.equal(await page.locator('.mini-cursor.now').count(), 0);
   console.log('Challenge, skip link, assembly, comparison and search passed');
+  const star = page.getByRole('button', { name: 'Favorite Basic rock beat', exact: true });
+  await star.click();
+  await page.reload();
+  await btn('Favorites (1)').click();
+  assert.equal(await page.locator('.beat-card').count(), 1);
+  await loc('input[type=search]').fill('Waltz');
+  assert.equal(await page.locator('.beat-card').count(), 0);
+  await loc('input[type=search]').fill('');
+  await star.click();
+  assert(await btn('Favorites (0)').evaluate((el) => document.activeElement === el));
+  await btn('Clear all').click();
+  await go('beat/basic-rock');
+  await star.click();
+  await loc('.practice-link').click();
+  await page.waitForSelector('.practice-card .challenge');
+  assert.equal(await page.getByLabel('Rebuild', { exact: true }).inputValue(), 'kick');
+  const practiceBefore = await storage('practice');
+  await btn('Loop & speed').click();
+  await btn('50%').click();
+  await btn('Hear the target').click();
+  assert.equal(await page.evaluate(() => DL.transport.source.speed), 0.5);
+  await btn('Stop').click();
+  await btn('Show answer').click();
+  await btn('Check my beat').click();
+  assert.equal((await storage('progress')).challenges['beat:basic-rock:kick'], undefined);
+  await btn('Reset').click();
+  for (const s of [0, 8]) await cell('kick', s).click();
+  await btn('Check my beat').click();
+  assert.equal((await storage('progress')).challenges['beat:basic-rock:kick'], true);
+  await page.getByLabel('Rebuild', { exact: true }).selectOption('all');
+  await page.waitForURL('**/#/practice/beat/basic-rock/all');
+  assert.equal(await page.locator('.cell:not(.l0)').count(), 0);
+  await exercise.evaluate((el) => {
+    for (const [drum, steps] of Object.entries(DL.model.fromDef(DL.PATTERN_MAP['basic-rock']).tracks))
+      steps.forEach((v, i) => { if (v) el.querySelector('[data-t=' + drum + '][data-s="' + i + '"]').click(); });
+  });
+  await btn('Check my beat').click();
+  assert.equal((await storage('progress')).challenges['beat:basic-rock:all'], true);
+  assert.deepEqual(await storage('practice'), practiceBefore);
+  await go('progress');
+  assert.match(await loc('.dashboard').innerText(), /Full beat solved/);
+  assert(await loc('.dashboard a[href="#/practice/beat/basic-rock/all"]').isVisible());
+  await go('practice');
+  await page.getByLabel('Practice a library beat').selectOption('amen');
+  await page.waitForURL('**/#/practice/beat/amen');
+  assert.equal(await page.locator('.cell[data-t=kick].l0').count(), 64);
+  await page.getByLabel('Rebuild', { exact: true }).selectOption('snare');
+  await page.waitForURL('**/#/practice/beat/amen/snare');
+  assert.equal(await page.locator('.cell[data-t=snare].l0').count(), 64);
+  assert(await page.locator('.cell[data-t=kick].l2').count());
+  console.log('Favorites, filters, target speed and single-drum and full-beat practice passed');
   await go('sandbox');
   await page.evaluate(() => {
     window.sent = [];
@@ -405,6 +492,7 @@ async function test(browser) {
   const down = page.waitForEvent('download');
   await btn('Download backup').click();
   const backup = fs.readFileSync(await (await down).path());
+  await page.evaluate(() => DL.store.set('progress', { favorites: { house: true } }));
   const oldCount = (await storage('saved')).length;
   page.once('dialog', (d) => d.accept());
   await loc('[aria-label="Restore backup"]').setInputFiles({
@@ -413,6 +501,9 @@ async function test(browser) {
     buffer: backup,
   });
   await page.waitForFunction((n) => DL.store.get('saved', []).length > n, oldCount);
+  const restored = await storage('progress');
+  assert(restored.mastered.grid && restored.favorites.house && restored.favorites['basic-rock']);
+  assert(restored.challenges['beat:basic-rock:all']);
   await tool('Export & share', 'Teacher tools');
   await page.evaluate(() => (navigator.clipboard.writeText = async (t) => (window.copied = t)));
   await page.evaluate(
@@ -465,10 +556,35 @@ async function test(browser) {
   await page.setViewportSize({ width: 390, height: 844 });
   await go('beat/trap');
   assert.equal(await page.locator('[data-t=kick]:visible').count(), 8);
+  assert.equal(await loc('.visuals').isVisible(), false);
+  assert((await loc('.cell').boundingBox()).y < 844);
+  assert((await loc('.cell').boundingBox()).height >= 44);
   await btn('Next steps').click();
   await cell('kick', 8).focus();
   await page.keyboard.press('ArrowLeft');
   assert(await cell('kick', 7).evaluate((el) => el === document.activeElement));
+  await page.keyboard.press('End');
+  assert(await cell('kick', 31).evaluate((el) => el === document.activeElement && el.tabIndex === 0));
+  await page.keyboard.press('Home');
+  assert(await cell('kick', 0).evaluate((el) => el === document.activeElement));
+  await btn('Expand').click();
+  assert(await loc('.site-head').evaluate((el) => el.inert));
+  await page.keyboard.press('Escape');
+  assert(await btn('Expand').evaluate((el) => el === document.activeElement));
+  assert.equal(await loc('.site-head').evaluate((el) => el.inert), false);
+  await go('beat/basic-rock');
+  await page.keyboard.press('?');
+  await page.getByLabel('Show one beat per page when zoomed').check();
+  await page.getByLabel('Use alternate beat colors').check();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  assert.equal(await page.locator('[data-t=kick]:visible').count(), 4);
+  assert(await loc('html').evaluate((el) => el.classList.contains('alternate-beats')));
+  await page.keyboard.press('?');
+  await page.getByLabel('Show one beat per page when zoomed').uncheck();
+  await page.getByLabel('Use alternate beat colors').uncheck();
+  await page.keyboard.press('Escape');
+  await go('beat/trap');
   await btn('Listen & explore').click();
   await loc('select[aria-label="Visual aid"]').selectOption('Circle');
   assert.equal(await page.locator('.wheel svg').count(), 1);
@@ -499,6 +615,7 @@ async function test(browser) {
   await btn('Pista').click();
   assert.match(await loc('.challenge-result').textContent(), /compás/);
   await btn('Comprobar').click();
+  assert.match(await loc('.lesson-status').textContent(), /En curso/);
   assert(await loc('.error-review').isVisible());
   assert.match(await loc('.error-detail').textContent(), /Paso/);
   const failures = await page.evaluate(() => {
@@ -650,10 +767,12 @@ async function test(browser) {
   const paths = await page.evaluate(() => [
     '',
     'library',
+    'progress',
     'sandbox',
     'about',
     ...DL.LESSONS.map((l) => 'learn/' + l.id),
     ...DL.PATTERNS.map((d) => 'beat/' + d.id),
+    ...DL.PATTERNS.map((d) => 'practice/beat/' + d.id),
     ...Array.from({ length: 14 }, (_, i) => 'practice/' + i),
   ]);
   const overflow = [];
@@ -684,6 +803,17 @@ async function test(browser) {
           failures.push([path, 'missing player tools']);
         if (path.startsWith('learn/') && !document.querySelector('.challenge'))
           failures.push([path, 'challenge missing']);
+        if (path.startsWith('practice/beat/')) {
+          const def = DL.PATTERN_MAP[path.split('/')[2]];
+          const voice = document.querySelector('[aria-label="Rebuild"]').value;
+          const original = DL.model.fromDef(def);
+          for (const [drum, steps] of Object.entries(original.tracks)) {
+            const cells = document.querySelectorAll('.cell[data-t=' + drum + ']');
+            if (cells.length !== steps.length ||
+                steps.some((v, i) => !cells[i].classList.contains('l' + (drum === voice ? 0 : v))))
+              failures.push([path, drum, 'wrong exercise grid']);
+          }
+        }
       }
       return failures;
     }, paths);

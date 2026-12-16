@@ -59,6 +59,45 @@
     };
   }
 
+  // A native dialog keeps Tab inside the reference and restores focus on close.
+  const root = document.documentElement;
+  root.classList.toggle('alternate-beats', DL.store.get('alternateBeats', false) === true);
+  root.classList.toggle('large-steps', DL.store.get('largeSteps', false) === true);
+  function shortcuts(es) {
+    if (document.querySelector('dialog[open]')) return;
+    const option = (name, key, cls) => DL.ui.toggle(name, root.classList.contains(cls), (value) => {
+      root.classList.toggle(cls, value);
+      if (!DL.store.set(key, value)) DL.toast('Display changed for this tab only.');
+      if (key === 'largeSteps') document.dispatchEvent(new Event('stepsizechange'));
+    });
+    const keys = [
+      ['?', es ? 'Abrir esta guía' : 'Open this guide'],
+      ['Tab', es ? 'Ir al control o la fila siguiente' : 'Move to the next control or drum row'],
+      ['← ↑ ↓ →', es ? 'Moverse por la cuadrícula' : 'Move between steps and drums'],
+      ['Home / End', es ? 'Primer o último paso del patrón' : 'Jump to the first or last step'],
+      [es ? 'Espacio / Intro' : 'Space / Enter', es ? 'Editar el paso seleccionado' : 'Edit the focused step'],
+      [es ? 'Espacio' : 'Space', es ? 'Reproducir o parar fuera de los controles' : 'Play or stop outside controls'],
+      ['Esc', es ? 'Cerrar el panel o salir de la vista ampliada' : 'Close a panel or leave expanded view'],
+    ];
+    const dialog = h('dialog', { class: 'key-guide', lang: es ? 'es' : 'en', 'aria-labelledby': 'keys-title' },
+      h('h2', { id: 'keys-title' }, es ? 'Teclado y pantalla' : 'Keyboard & display'),
+      h('dl', null, keys.map(([key, action]) => [h('dt', null, h('kbd', null, key)), h('dd', null, action)])),
+      option(es ? 'Un tiempo por página al hacer zoom' : 'Show one beat per page when zoomed', 'largeSteps', 'large-steps'),
+      option(es ? 'Colores alternativos para los tiempos' : 'Use alternate beat colors', 'alternateBeats', 'alternate-beats'),
+      h('div', { class: 'beat-samples', 'aria-hidden': 'true' }, [0, 1, 2, 3].map((i) => h('span', { class: 'b' + i }, i + 1))),
+      DL.ui.button(es ? 'Cerrar' : 'Close', () => dialog.close(), 'btn primary'));
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => dialog.remove());
+    dialog.showModal();
+  }
+  document.querySelector('.keyboard-help').onclick = () => shortcuts(false);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '?' || e.ctrlKey || e.altKey || e.metaKey || e.repeat ||
+        e.target.closest('input, textarea, select, [contenteditable], dialog')) return;
+    e.preventDefault();
+    shortcuts(!!e.target.closest('[lang=es]'));
+  });
+
   function playerTools(pl, aids) {
     const es = pl.opts.es;
     const nav = panels(es ? 'Ayuda y herramientas' : 'Beat tools', true);
@@ -111,6 +150,8 @@
         h('div', null, h('b', null, h('i', { 'aria-hidden': 'true' }, i + 1), topic), h('p', null, text)),
       ),
     );
+    guide.append(h('div', null, DL.ui.button(es ? 'Teclado y pantalla' : 'Keyboard & display', () => shortcuts(es)),
+      h('p', null, es ? 'Atajos, tamaño de pasos y colores. Pulsa ? para abrir.' : 'Shortcuts, step size and beat colors. Press ? to open.')));
     const help = nav.add(es ? 'Cómo tocar' : 'How to play', guide);
     help.btn.prepend(h('span', { class: 'question', 'aria-hidden': 'true' }, '?'));
     const listen = nav.add(es ? 'Escuchar y explorar' : 'Listen & explore', aids);

@@ -40,6 +40,8 @@
         reset: true,
         sandboxLink: false,
         deviceOpen: false, // start with the device panel unfolded
+        heroWheel: false, // show the wheel beside the home page introduction
+        visualsOpen: false,
         onChange: null,
       },
       opts || {}
@@ -98,6 +100,7 @@
       },
     });
     this.swingCtl = h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Swing'), this.swingIn, this.swingOut);
+    [this.bpmIn, this.swingIn].forEach((input) => input.addEventListener('input', () => this.fillRanges()));
 
     const ctls = h('div', { class: 'player-ctls' },
       h('label', { class: 'ctl' }, h('span', { class: 'ctl-name' }, 'Tempo'), this.bpmIn, this.bpmOut),
@@ -115,8 +118,10 @@
     }
 
     this.grid = h('div', { class: 'grid' });
+    this.visuals = new DL.Visuals(this);
     this.el.append(
-      h('div', { class: 'player-bar' }, this.playBtn, h('div', { class: 'player-title' }, this.nameEl, this.metaEl), ctls),
+      h('div', { class: 'player-bar' }, this.playBtn, h('div', { class: 'player-title' }, this.nameEl, this.metaEl), ctls, this.visuals.toggle),
+      this.visuals.panel,
       h('div', { class: 'grid-scroll' }, this.grid)
     );
 
@@ -131,14 +136,14 @@
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Hit level to draw' }, h('span', { class: 'seg-label' }, 'Draw'), this.paintBtns)
       );
       const right = h('div', { class: 'tools-right' });
-      if (o.reset) right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, 'Reset'));
+      if (o.reset) right.append(h('button', { type: 'button', class: 'mbtn', onclick: () => this.reset() }, DL.icon('reset'), 'Reset'));
       if (o.sandboxLink) {
         right.append(h('button', {
           type: 'button', class: 'mbtn',
           onclick: () => {
             location.hash = '#/sandbox/' + M.encode(this.pattern);
           },
-        }, 'Open in sandbox'));
+        }, 'Open in sandbox', DL.icon('arrow')));
       }
       tools.append(right);
       this.el.append(tools);
@@ -177,6 +182,13 @@
     });
   };
 
+  Player.prototype.fillRanges = function () {
+    [this.bpmIn, this.swingIn].forEach((input) => {
+      const fill = (input.value - input.min) / (input.max - input.min);
+      input.style.setProperty('--fill', (fill * 100) + '%');
+    });
+  };
+
   // Refresh the controls from the pattern (after loading or resizing).
   Player.prototype.sync = function () {
     const p = this.pattern;
@@ -190,6 +202,7 @@
     this.bpmIn.value = p.bpm;
     this.bpmOut.textContent = p.bpm;
     this.swingIn.value = p.swing;
+    this.fillRanges();
     this.swingOut.textContent = p.swing + '%';
     const canSwing = p.spb === 4 || p.spb === 8;
     this.swingIn.disabled = !canSwing;
@@ -228,6 +241,7 @@
       this.grid.append(line);
     }
     this.nowStep = -1;
+    this.visuals.render();
   };
 
   Player.prototype.rowEl = function (kind, tag, start, end) {
@@ -240,6 +254,7 @@
       if (p.mutes[kind]) row.classList.add('muted');
       row.append(h('button', {
         type: 'button', class: 'label', 'data-mute': kind,
+        'aria-label': 'Mute ' + inst.name.toLowerCase(),
         'aria-pressed': p.mutes[kind] ? 'true' : 'false',
         title: 'Mute or unmute ' + inst.name.toLowerCase(),
       }, h('span', { class: 'label-name' }, inst.name), h('span', { class: 'label-short', 'aria-hidden': 'true' }, inst.short)));
@@ -349,6 +364,7 @@
       el.setAttribute('aria-label', this.cellLabel(id, s, v));
     }
     if (audition && v && !DL.transport.isPlaying(this)) DL.audio.audition(id, v, this.pattern.kit);
+    this.visuals.render(this.nowStep < 0 ? s : this.nowStep);
     this.changed();
   };
 
@@ -364,6 +380,7 @@
       b.setAttribute('aria-pressed', p.mutes[id] ? 'true' : 'false');
       b.parentNode.classList.toggle('muted', !!p.mutes[id]);
     });
+    this.visuals.render();
   };
 
   Player.prototype.changed = function () {
@@ -374,10 +391,11 @@
   // Replace the whole pattern (sandbox loading, resizing).
   Player.prototype.setPattern = function (pattern) {
     const wasPlaying = DL.transport.isPlaying(this);
+    if (wasPlaying) DL.transport.stop();
     this.pattern = pattern;
     this.sync();
     this.renderGrid();
-    if (wasPlaying) this.playBtn.classList.add('playing');
+    if (wasPlaying) DL.transport.play(this);
     this.changed();
   };
 
@@ -405,11 +423,13 @@
     this.playBtn.classList.add('playing');
     this.playBtn.setAttribute('aria-label', 'Stop');
     this.el.classList.add('is-playing');
+    this.visuals.setPlaying(true);
   };
   Player.prototype.onStop = function () {
     this.playBtn.classList.remove('playing');
     this.playBtn.setAttribute('aria-label', 'Play');
     this.el.classList.remove('is-playing');
+    this.visuals.setPlaying(false);
   };
   Player.prototype.onStep = function (s) {
     const prev = this.cols[this.nowStep];
@@ -417,6 +437,7 @@
     this.nowStep = s;
     const cur = this.cols[s];
     if (cur) cur.forEach((el) => el.classList.add('now'));
+    this.visuals.showStep(s);
   };
 
   Player.prototype.destroy = function () {

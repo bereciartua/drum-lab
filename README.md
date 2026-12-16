@@ -13,33 +13,55 @@
   <a href="https://bereciartua.github.io/drum-lab/#/library">Beat library</a>
   &nbsp;·&nbsp;
   <a href="https://bereciartua.github.io/drum-lab/#/sandbox">Sandbox</a>
+  &nbsp;·&nbsp;
+  <a href="https://bereciartua.github.io/drum-lab/#/about">About &amp; visual guide</a>
 </p>
 
 <p align="center">
   <a href="https://bereciartua.github.io/drum-lab/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/img/home-dark.png">
-      <img src="docs/img/home-light.png" alt="The Drum Lab home page: a headline, two buttons and a playable 16-step grid with a classic house beat" width="100%">
+      <img src="docs/img/home-light.png" alt="Classic house on a labeled rhythm wheel and the matching four-row, 16-step drum grid" width="100%">
     </picture>
   </a>
 </p>
 
-Sixteen squares, three drums and a handful of patterns explain most of the
-music you know. Drum Lab teaches them by letting you press play, click the
-squares and hear what every change does.
+Press play on the wheel, then mute the kick by clicking its name in the grid.
+Listen for the open hat between beats. Bring the kick back and notice how the
+two sounds fit together. Choose another pattern from the beat name menu to
+try the same experiment with a different rhythm.
 
 - **No music background needed.** The course starts at "what is a beat" and
   explains every term as it comes up.
 - **Nothing to install, no account.** It is one web page. Every sound is
   synthesized in the browser, so there are no samples to download.
-- **Everything is playable.** Every grid on every page can be played, edited
-  and reset, and any beat from the library opens in the sandbox.
+- **Play and edit every example.** Reset a lesson or library beat, or open
+  your version in the sandbox to keep working on it.
 - **Made for real machines.** The grid is the same one a hardware step
   sequencer uses, and beats export as MIDI.
 
+## Seeing a rhythm
+
+The [About page](https://bereciartua.github.io/drum-lab/#/about) walks through
+a basic rock beat. Select **Visuals** on a player to explore the same beat
+in two ways. Library beats open with both views visible.
+
+- **Rhythm wheel** — Start at the top and follow one bar clockwise. The
+  outer ring matches the top row of the grid. Each ring inward is the next
+  drum. The four beat colors are red, orange, yellow and white. A dot is a
+  soft ghost note, a filled segment is a normal hit and an arrow marks an accent.
+- **Hits by step** — Each column stacks the drums that play together.
+  Taller blocks are stronger hits. Select a column to stop the loop and hear
+  just that step. With the chart focused, use the left and right arrow keys
+  to inspect neighboring steps and Enter to hear one.
+
+Both views follow playback, edits and mutes. For a pattern like the four-bar
+[Amen break](https://bereciartua.github.io/drum-lab/#/beat/amen), stop playback
+and use the bar menu to compare the ending with the first bar.
+
 ## Three ways in
 
-### 1. Learn: a course in 18 short lessons
+### 1. Learn with 18 short lessons
 
 <a href="https://bereciartua.github.io/drum-lab/#/learn/syncopation">
   <picture>
@@ -48,8 +70,8 @@ squares and hear what every change does.
   </picture>
 </a>
 
-Each lesson is a few paragraphs, a few playable examples and a small "your
-turn" challenge. Progress is remembered in your browser.
+The course includes 68 playable examples and short “Your turn” challenges.
+Your browser remembers your progress.
 
 | Part | Lessons |
 | --- | --- |
@@ -59,7 +81,7 @@ turn" challenge. Progress is remembered in your browser.
 
 [Start with lesson 1 →](https://bereciartua.github.io/drum-lab/#/learn/pulse)
 
-### 2. Library: 38 classic beats, taken apart
+### 2. Explore 38 classic beats in the library
 
 <a href="https://bereciartua.github.io/drum-lab/#/library">
   <picture>
@@ -68,8 +90,8 @@ turn" challenge. Progress is remembered in your browser.
   </picture>
 </a>
 
-Preview any beat from its card, or open it for a step-by-step "how it is
-built" and a grid you can change.
+Press play on a card to follow the playback marker across the whole pattern.
+Select the picture or title for a breakdown and an editable grid.
 
 | Style | Beats |
 | --- | --- |
@@ -84,49 +106,49 @@ built" and a grid you can change.
 <a href="https://bereciartua.github.io/drum-lab/#/beat/funky-drummer">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/beat-dark.png">
-    <img src="docs/img/beat-light.png" alt="The Funky Drummer style beat page: the grid with accents and ghost notes, and the list of how it is built" width="100%">
+    <img src="docs/img/beat-light.png" alt="The Funky Drummer style wheel, stacked hits and grid show the snare accents and ghost notes" width="100%">
   </picture>
 </a>
 
-### 3. Sandbox: build your own
+### 3. Build your own in the sandbox
 
 <a href="https://bereciartua.github.io/drum-lab/#/sandbox">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/sandbox-dark.png">
-    <img src="docs/img/sandbox-light.png" alt="The sandbox: an 11-drum grid with tempo, swing and kit controls, and buttons to save, share and download" width="100%">
+    <img src="docs/img/sandbox-light.png" alt="Techno loaded in the sandbox with 11 drum rows, tempo, swing, kit and sharing controls" width="100%">
   </picture>
 </a>
 
 - 11 drum sounds and 3 kits (Electronic, 808 boom, Live kit)
 - Normal, accent and ghost hits
-- Tempo and swing
+- Tempo from 40 to 220 BPM and swing from 50% to 75% on straight grids
 - Sixteenth, triplet and 32nd-note grids, 3 or 4 beats per bar, up to 4 bars
 - Start from nothing or from any beat in the library
+- See the parts you use on the wheel, even if a drum only plays in one bar
 - Save beats in your browser, share one as a link, copy it as text, or
   download it as a MIDI file for a DAW or drum machine
 
-## FM1 mode: the same beats on real hardware
+## FM1 mode for hardware
 
-<a href="https://bereciartua.github.io/drum-lab/#/learn/device">
+<a href="https://bereciartua.github.io/drum-lab/#/beat/house">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/fm1-dark.png">
-    <img src="docs/img/fm1-light.png" alt="FM1 mode: under the grid, the track setup and a drawing of the FM-1's keys for each drum, with the keys to press lit up" width="100%">
+    <img src="docs/img/fm1-light.png" alt="Classic house with the FM1 setup panel and the keys for each drum lit up" width="100%">
   </picture>
 </a>
 
-The site is generic: a 16-step grid maps onto any step sequencer. The **FM1**
-switch in the header adds a layer for one specific machine, the M-VAVE FM-1
-running the community [Sloop firmware](https://github.com/isod89/sloop-fm1),
-without changing anything else:
+The **FM1** switch in the header adds instructions for the M-VAVE FM-1
+running the community [Sloop firmware](https://github.com/isod89/sloop-fm1).
+To see the example above, open [Classic house](https://bereciartua.github.io/drum-lab/#/beat/house),
+turn on **FM1** and collapse **Visuals**.
 
-- **A setup panel under every grid**: which track, a kit to try, tempo, swing
-  on Sloop's 0 to 100 scale, DIV and LENGTH.
-- **The keys to press**: for each drum, a drawing of the FM-1's keyboard with
-  the black key that picks the sound and the white keys that are its steps.
-  Hard and ghost hits are marked.
-- **Download MIDI**: a file for *Import MIDI* in the
-  [Sloop web editor](https://isod89.github.io/sloop-fm1/webapp/editor/), so a
-  beat does not have to be entered by hand.
+- **A setup panel under every grid** shows the track, a kit to try, tempo,
+  swing on Sloop's 0 to 100 scale, DIV and LENGTH.
+- **Keyboard diagrams** show the black key that picks each sound and the
+  white keys for its steps. Hard and ghost hits are marked.
+- **Download MIDI** uses Sloop's note layout in FM1 mode. Use *Import MIDI*
+  in the [Sloop web editor](https://isod89.github.io/sloop-fm1/webapp/editor/)
+  to load the file. Turn FM1 off for General MIDI notes.
 - **"On the FM1" notes** at the end of every lesson, and a
   [full guide](https://bereciartua.github.io/drum-lab/#/learn/device) in the
   last one.
@@ -138,10 +160,11 @@ without changing anything else:
 
 ## How to read a beat
 
-A bar is 16 steps: four beats, each cut in four. Count them "1 e & a, 2 e & a,
+The default grid divides each of four beats into four steps, for 16 steps
+per bar. Count them "1 e & a, 2 e & a,
 3 e & a, 4 e & a". Each drum gets a row, and a filled square is a hit.
 
-In text, the same thing looks like this (the Funky Drummer style beat above):
+Here is the Funky Drummer style beat above in text.
 
 ```
 OH  .... ...x .... .x..
@@ -156,19 +179,20 @@ BD  x.x. ..x. ..x. .x..
 
 ## Run it yourself
 
-There is nothing to build. Clone the repo, then either open `index.html` in a
-browser or serve the folder:
+There is nothing to build. Open `index.html` in a browser or run a local
+server from the project folder and visit http://127.0.0.1:4173.
 
 ```bash
-python3 -m http.server 4173
+python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-and visit http://localhost:4173. Progress and saved beats are stored in the
-browser's local storage, nothing is sent anywhere.
+Progress and beats stay in local storage for the site you opened. **Copy link**
+encodes the beat in the URL, so the recipient can load it without an account.
 
 ## Under the hood
 
-Plain HTML, CSS and JavaScript. No framework, no dependencies, no build step.
+Plain HTML, CSS and JavaScript with no runtime libraries or build step. The
+[Inter](fonts/Inter-LICENSE.txt) typeface is served locally.
 
 | File | What it does |
 | --- | --- |
@@ -182,12 +206,22 @@ Plain HTML, CSS and JavaScript. No framework, no dependencies, no build step.
 | `js/lessons.js` | The course text and examples |
 | `js/devices.js` | The device layer: FM1 mode (key maps, panel, lesson notes) |
 | `js/player.js` | The playable step grid |
+| `js/visuals.js` | The rhythm wheel, stacked hit chart and step previews |
 | `js/app.js` | Pages and navigation |
+| `docs/screenshots.cjs` | Optional tool to capture the README images |
+
+### Refresh the screenshots
+
+With the local server above running, use Node.js with Playwright and its
+Chromium browser installed to run `node docs/screenshots.cjs`. To use an
+existing Chromium installation, set `CHROMIUM_PATH` to its executable.
+The script captures all six views in light and dark mode in `docs/img/`.
+Each view starts with fresh browser storage.
 
 ### Add a beat
 
 Add an entry to `js/patterns.js`. One string per drum, grouped by beat, in the
-notation above:
+notation above. Give the new pattern its own ID.
 
 ```js
 {
@@ -205,5 +239,5 @@ notation above:
 ### Add a device
 
 Everything specific to the FM-1 lives in `js/devices.js`. Another machine
-would be a second entry in `DL.DEVICES`: its key map, its panel under the grid
-and its notes for the lessons.
+would be a second entry in `DL.DEVICES` with its key map, panel under the
+grid and lesson notes.

@@ -6,6 +6,7 @@
  *   #/library          all classic beats
  *   #/beat/<id>        one beat in detail
  *   #/sandbox[/<data>] free play, optionally loading a shared beat
+ *   #/about            project and visual guide
  */
 (function () {
   'use strict';
@@ -111,6 +112,11 @@
     return g ? g.name : '';
   }
 
+  function beatOptions() {
+    return DL.GENRES.map((g) => h('optgroup', { label: g.name },
+      DL.PATTERNS.filter((p) => p.genre === g.id).map((p) => h('option', { value: p.id }, p.name))));
+  }
+
   function feelText(def) {
     const bits = [def.bpm + ' BPM'];
     const spb = def.spb || 4;
@@ -122,13 +128,13 @@
     return bits.join(' · ');
   }
 
-  // Tiny static picture of a pattern, for cards.
+  // Show the entire pattern, including later bars of breaks and saved beats.
   function miniGrid(def) {
     const p = M.fromDef(def);
-    const n = Math.min(M.total(p), 32);
+    const n = M.total(p);
     const ids = DL.INSTRUMENTS.map((i) => i.id).filter((id) => p.tracks[id]);
     const cw = 320 / n, rh = 9, gap = 3;
-    const height = ids.length * (rh + gap) - gap;
+    const height = Math.max(1, ids.length) * (rh + gap) - gap;
     let svg = '<svg class="mini" viewBox="0 0 320 ' + height + '" preserveAspectRatio="none" aria-hidden="true">';
     ids.forEach((id, r) => {
       for (let s = 0; s < n; s++) {
@@ -138,15 +144,21 @@
           '" height="' + rh + '" rx="1.5" class="mb' + beat + (lv ? ' on' + lv : '') + '"/>';
       }
     });
-    return svg + '</svg>';
+    return svg + '<rect class="mini-cursor" width="' + cw + '" height="' + height + '" rx="2"/></svg>';
   }
 
   // Card with a play button that previews a library beat in place.
   function beatCard(def) {
+    const art = h('a', { class: 'beat-card-art', href: '#/beat/' + def.id, html: miniGrid(def),
+      tabindex: '-1', 'aria-label': 'Open ' + def.name });
+    const cursor = art.querySelector('.mini-cursor');
     const btn = h('button', { type: 'button', class: 'card-play', 'aria-label': 'Play ' + def.name, html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.2v13.6L19.5 12z"/><rect class="i-stop" x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>' });
     const source = {
       pattern: M.fromDef(def),
-      onStep() {},
+      onStep(s) {
+        cursor.classList.toggle('now', s >= 0);
+        cursor.setAttribute('x', s * 320 / M.total(this.pattern));
+      },
       onPlay() {
         btn.classList.add('playing');
         btn.setAttribute('aria-label', 'Stop ' + def.name);
@@ -158,7 +170,7 @@
     };
     btn.addEventListener('click', () => DL.transport.toggle(source));
     return h('article', { class: 'beat-card' },
-      h('div', { class: 'beat-card-art', html: miniGrid(def) }),
+      art,
       h('div', { class: 'beat-card-body' },
         h('div', { class: 'beat-card-head' }, btn,
           h('div', null,
@@ -237,19 +249,35 @@
     const next = nextLesson();
     const started = doneCount > 0;
 
+    const demo = mount(DL.PATTERN_MAP.house, { sandboxLink: true, heroWheel: true });
+    const choose = h('select', {
+      'aria-label': 'Choose a beat',
+      onchange: () => {
+        demo.def = DL.PATTERN_MAP[choose.value];
+        demo.setPattern(M.fromDef(demo.def));
+      },
+    }, beatOptions());
+    choose.value = demo.def.id;
+    const choice = h('label', { class: 'beat-choice' });
+    demo.nameEl.replaceWith(choice);
+    choice.append(demo.nameEl, DL.icon('down'), choose);
+
     const hero = h('section', { class: 'hero' },
-      h('p', { class: 'eyebrow' }, 'A hands-on guide to drum programming'),
-      h('h1', null, 'Learn how beats are built, one step at a time.'),
-      h('p', { class: 'lead' }, 'Sixteen squares, three drums and a handful of patterns explain most of the music you know. Press play, click the squares, and hear what every change does.'),
-      h('div', { class: 'hero-actions' },
-        h('a', { class: 'btn primary', href: '#/learn/' + next.id }, started ? 'Continue: ' + next.title : 'Start with lesson 1'),
-        h('a', { class: 'btn', href: '#/sandbox' }, 'Open the sandbox')
-      )
+      h('div', { class: 'hero-copy' },
+        h('p', { class: 'eyebrow' }, 'A hands-on guide to drum programming'),
+        h('h1', null, 'Learn how beats are built', h('span', null, '.')),
+        h('p', { class: 'lead' }, 'Press play, change a hit and watch the rhythm take shape. Build your first drum beat one step at a time.'),
+        h('div', { class: 'hero-actions' },
+          h('a', { class: 'btn primary', href: '#/learn/' + next.id }, started ? 'Continue lesson ' + (next.index + 1) : 'Start with lesson 1', DL.icon('arrow')),
+          h('a', { class: 'btn', href: '#/sandbox' }, DL.icon('grid'), 'Open sandbox')
+        )
+      ),
+      demo.visuals.wheel
     );
 
-    const demo = mount(DL.PATTERN_MAP.house, { sandboxLink: true });
     const demoWrap = h('section', { class: 'home-demo' }, demo.el,
-      h('p', { class: 'caption' }, 'A classic house beat. Click squares to change it, and click a track name to mute that drum.')
+      h('p', { class: 'caption' }, 'Choose a beat by name, click squares to edit it, or mute a drum by clicking its name. ',
+        h('a', { href: '#/about' }, 'How to read the wheel'))
     );
 
     const doors = h('section', { class: 'doors' },
@@ -416,7 +444,7 @@
       return;
     }
     document.title = def.name + ' · Drum Lab';
-    const pl = mount(def, { kitSelect: true, stepNumbers: (def.spb || 4) <= 4, sandboxLink: true, deviceOpen: true });
+    const pl = mount(def, { kitSelect: true, stepNumbers: (def.spb || 4) <= 4, sandboxLink: true, deviceOpen: true, visualsOpen: true });
     const siblings = DL.PATTERNS.filter((p) => p.genre === def.genre);
     const at = siblings.indexOf(def);
     const prev = siblings[at - 1], next = siblings[at + 1];
@@ -498,8 +526,7 @@
     },
       h('option', { value: '' }, 'Choose…'),
       h('option', { value: 'blank' }, 'Empty grid'),
-      DL.GENRES.map((g) => h('optgroup', { label: g.name },
-        DL.PATTERNS.filter((p) => p.genre === g.id).map((p) => h('option', { value: p.id }, p.name))))
+      beatOptions()
     );
 
     /* saved beats */
@@ -594,6 +621,33 @@
     if (arg && def) save(pl.pattern);
   }
 
+  function renderAbout() {
+    document.title = 'About · Drum Lab';
+    const example = mount(DL.PATTERN_MAP['basic-rock'], { visualsOpen: true, sandboxLink: true });
+    view.append(h('article', { class: 'about prose' },
+      h('h1', null, 'About Drum Lab'),
+      h('p', { class: 'lead' }, 'Drum Lab is a place to learn drum programming by ear and by eye. You can take a beat apart, listen to each drum and put it back together. No gear or music theory required.'),
+      h('a', { class: 'btn', href: document.querySelector('.github').href, target: '_blank', rel: 'noopener noreferrer' },
+        'View the project on GitHub', DL.icon('external')),
+      h('h2', null, 'How to read the wheel'),
+      h('p', null, 'Start at 1 at the top and read clockwise. One turn is one bar. The outer ring is the top row of the grid. Each drum below it gets a ring closer to the center.'),
+      h('div', { class: 'beat-key' }, ['Red', 'Orange', 'Yellow', 'White'].map((color, i) =>
+        h('span', { class: 'b' + i }, h('span', { class: 'sr' }, color + ' '), 'Beat ' + (i + 1)))),
+      h('p', null, 'Press play and follow the kick on 1 and 3. The snare answers on 2 and 4. Mute the closed hat to hear just that conversation.'),
+      example.el,
+      h('h2', null, 'What lands together?'),
+      h('p', null, 'Open ', h('b', null, 'Visuals'), ' on any player to see the hits stacked by step. Each block is one drum. A taller block means a stronger hit. Select a column to hear that step on its own.'),
+      h('p', null, 'Try drawing an accent on the first hat and a ghost on the next. Look for the arrow on the loud hit and the small dot on the soft one. Compare their heights in the chart.'),
+      h('h2', null, 'Where to start'),
+      h('p', null, 'Follow the ', h('a', { href: '#/learn' }, DL.LESSONS.length + ' lessons'),
+        ', explore ', h('a', { href: '#/library' }, DL.PATTERNS.length + ' classic beats'),
+        ' or make your own in the ', h('a', { href: '#/sandbox' }, 'sandbox'), '. The optional ',
+        h('a', { href: '#/learn/device' }, 'FM1 guide'), ' maps the steps to an M-VAVE FM-1 running Sloop.'),
+      h('h2', null, 'What stays in your browser'),
+      h('p', null, 'Your browser synthesizes the drums and stores your progress and saved beats on this device. Clearing site data removes them. Copy a beat link to keep a backup or share it with someone. The link contains the pattern itself.')
+    ));
+  }
+
   /* ---------- router ---------- */
   function route() {
     cleanup();
@@ -613,6 +667,7 @@
     else if (name === 'library') renderLibrary();
     else if (name === 'beat') renderBeat(arg);
     else if (name === 'sandbox') renderSandbox(arg);
+    else if (name === 'about') renderAbout();
     else renderHome();
     window.scrollTo(0, 0);
   }
